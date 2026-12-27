@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01-01 ISMSとPDCAサイクル アニメーション / ISMS และวงจร PDCA</title>
+<style>
+:root{--bg:#131311;--ink:#f1eee2;--dim:#a5a294;--line:#3a3932;--hot:#ffc857;--cy:#54d6e8}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font-family:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",Meiryo,"Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;display:grid;place-items:center}
+.th{font-family:"Leelawadee UI","Noto Sans Thai","Sukhumvit Set",Tahoma,sans-serif}
+#stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}#fx{pointer-events:none;z-index:20}
+.lb{position:absolute;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:opacity .35s,transform .45s cubic-bezier(.3,1.7,.5,1);text-align:center;white-space:nowrap;background:rgba(19,19,17,.9);padding:.25cqw .8cqw .35cqw;border-radius:.4cqw;line-height:1.3;font-weight:700;font-size:1.36cqw}
+.lb.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+/* speech bubbles: cut from pixels, tail on the speaker */
+.bb{--c:#fff6df;transform:translate(-50%,-100%) scale(.5);transform-origin:calc(50% + var(--tx,0cqw)) calc(100% + 1.2cqw);background:var(--c);color:#241d12;border-radius:0;padding:.3cqw .9cqw .35cqw;box-shadow:0 -.3cqw 0 var(--c),0 .3cqw 0 var(--c),-.3cqw 0 0 var(--c),.3cqw 0 0 var(--c),0 0 0 .8cqw rgba(19,19,17,.94);transition:opacity .2s,transform .4s cubic-bezier(.3,1.9,.5,1)}
+.bb.on{transform:translate(-50%,-100%)}
+.bb::after{content:"";position:absolute;left:calc(50% + var(--tx,0cqw) - .26cqw);top:calc(100% + .28cqw);width:.52cqw;height:.3cqw;background:var(--c);box-shadow:-.52cqw 0 0 var(--c),.52cqw 0 0 var(--c),0 .3cqw 0 var(--c),0 .6cqw 0 var(--c),-.3cqw .3cqw 0 var(--c),.3cqw .3cqw 0 var(--c)}
+#labels .bb .th{color:#5a4a30;font-size:1.16cqw}.bb rt{color:#7d6a4a}
+.nb{--c:#3a0f18;color:#ffd6d6}#labels .nb .th{color:#ffb0b0}.nb rt{color:#d98a8a}
+.ck{background:none;color:#fff;font-size:1.7cqw}.ck .th{font-size:1.4cqw}.ck.on{animation:chalk .5s steps(6)}@keyframes chalk{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+/* words */
+.w{border-radius:.2cqw}.th .w{white-space:nowrap}.w.hot{background:rgba(84,214,232,.22);color:#c9f7ff}.bb .w.hot{background:#54d6e8;color:#08201f}.nb .w.hot{background:#8a2436;color:#fff}#next .w.hot{background:#54d6e8;color:#08201f}
+#tip{position:absolute;z-index:30;pointer-events:none;max-width:34cqw;width:max-content;text-align:center;background:#0b1718;color:#eafcff;padding:.45cqw 1cqw .5cqw;border:.16cqw dotted #54d6e8;border-radius:.5cqw;box-shadow:0 0 0 .35cqw rgba(11,23,24,.92),0 0 1.6cqw rgba(84,214,232,.35);font-family:"Leelawadee UI","Noto Sans Thai","Sukhumvit Set",Tahoma,sans-serif;animation:tip .16s ease-out}
+@keyframes tip{from{opacity:0;transform:translateY(.5cqw)}}
+#tip b{display:block;font-size:1.62cqw;line-height:1.4;font-weight:700}#tip i{display:block;font-style:normal;font-size:1.12cqw;line-height:1.45;color:#7fdbe8;font-family:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans",Meiryo,sans-serif}#tip em{display:block;font-style:normal;font-size:.95cqw;color:#ffc857}
+#tip.flat{max-width:60cqw;padding:.1cqw .9cqw .15cqw;white-space:nowrap}#tip.flat b,#tip.flat i,#tip.flat em{display:inline;font-size:1.3cqw;margin:0 .35cqw}#tip.flat i{font-size:1.05cqw}
+#tip::after{content:"";position:absolute;left:var(--ax);top:100%;margin:.2cqw 0 0 -.45cqw;border:.45cqw solid transparent;border-top-color:#54d6e8}#tip.under::after{top:auto;bottom:100%;margin:0 0 .2cqw -.45cqw;border-color:transparent transparent #54d6e8}
+.hint{position:absolute;left:50%;top:1cqw;transform:translateX(-50%);z-index:6;pointer-events:none;background:#0b1718;border:.14cqw dotted #54d6e8;border-radius:.5cqw;color:#c9f7ff;font:600 1.12cqw/1.5 "Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;padding:.3cqw 1.2cqw;white-space:nowrap;transition:opacity .5s;animation:up .6s 1s both}.hint.off{opacity:0}
+.tap{display:none}@media (hover:none){.tap{display:block;margin-top:.6cqw;color:#7fdbe8;font-size:1.1cqw}}
+.lb .th{display:block;font-size:1.2cqw;font-weight:600;color:var(--ink)}
+.lb rt{font-size:.8cqw}
+#cap{position:absolute;left:5cqw;right:5cqw;top:41.4cqw;display:grid;grid-template-columns:1fr 1fr;gap:0 3.4cqw}
+#cap.one{grid-template-columns:minmax(0,62cqw);justify-content:center}
+#cap h2{font-size:1.98cqw;line-height:1.45;font-weight:700;margin-bottom:.35cqw;text-wrap:balance}
+#cap .th h2{font-size:1.86cqw;line-height:1.5}
+#cap p{font-size:1.46cqw;line-height:1.86;color:#dcd9cb;text-wrap:pretty}
+#cap .th p{font-size:1.46cqw;line-height:1.6}
+#cap b,.lb b{color:var(--k,var(--hot));font-weight:700}
+.lb b{color:inherit}
+#cap>div{animation:up .7s .35s both}
+#cap>div+div{animation-delay:.5s}
+@keyframes up{from{opacity:0;transform:translateY(1cqw)}}
+ruby{ruby-align:center}rt{font-size:.52em;font-weight:400;color:var(--dim)}
+.noth .th:not(.tap),.noja .ja{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:.2cqw solid var(--cy);outline-offset:.2cqw}
+#nav{position:absolute;left:5cqw;right:5cqw;bottom:.75cqw;height:2.7cqw;display:flex;align-items:center;gap:1.6cqw;font-size:1.15cqw}
+#nav .go{border:.12cqw solid #69675b;border-radius:.5cqw;padding:0 1.3cqw;height:2.6cqw;white-space:nowrap;background:var(--bg)}
+#nav .go:hover{border-color:var(--ink)}
+#next{background:var(--ink)!important;color:#16150f;font-weight:700;border-color:var(--ink)!important}
+#next.done{animation:nx 1.5s infinite}@keyframes nx{50%{box-shadow:0 0 0 .3cqw rgba(255,200,87,.85)}}
+#prev[aria-disabled=true]{opacity:.3;cursor:default}
+#dots{flex:1;display:flex;justify-content:center;align-items:center;gap:.3cqw}
+#dots button{width:1.35cqw;height:2cqw;display:grid;place-items:center}
+#dots button::before{content:"";width:.5cqw;height:.5cqw;border-radius:50%;background:#5b594f;transition:.25s}
+#dots button.seen::before{background:#a9a698}
+#dots button.on::before{width:1.05cqw;height:1.05cqw;background:var(--hot)}
+#dots i{width:.9cqw}
+#tools{position:absolute;right:1.2cqw;top:1cqw;display:flex;gap:.5cqw;font-size:1cqw;z-index:4}
+#tools button{background:rgba(19,19,17,.85);color:var(--dim);border-radius:.4cqw;padding:.3cqw .8cqw}
+#tools button.on{color:var(--ink)}#tools button:hover{color:var(--hot)}
+#top{position:absolute;left:1.4cqw;top:1.1cqw;z-index:3;display:flex;align-items:center;gap:.7cqw}
+#shots{display:flex;gap:.28cqw;background:rgba(19,19,17,.85);border-radius:.4cqw;padding:0 .4cqw}#shots:has(button:only-child){display:none}#shots button{width:1.9cqw;height:1.6cqw;display:grid;place-items:center}#shots button::before{content:none}#shots i{grid-area:1/1;display:block;width:1.7cqw;height:.32cqw;border-radius:.2cqw;background:var(--hot);transform-origin:0 50%;transform:scaleX(0)}#shots button::after{content:"";grid-area:1/1;width:1.7cqw;height:.32cqw;border-radius:.2cqw;background:rgba(165,162,148,.35)}#shots button:hover::after{background:rgba(165,162,148,.8)}
+#chap{font-size:1cqw;color:var(--dim);background:rgba(19,19,17,.85);padding:.3cqw .7cqw;border-radius:.4cqw}
+/* quiz */
+#quiz{position:absolute;left:36.5cqw;right:3cqw;top:3.6cqw;bottom:4.4cqw;overflow:auto;padding-right:1cqw;scrollbar-width:thin;scrollbar-color:#5b594f transparent}
+#quiz .meta{color:var(--hot);font-size:1.15cqw;margin-bottom:.4cqw}
+#quiz .stem{font-size:1.4cqw;line-height:1.75}
+#quiz .stem.th,#quiz .sub .th,#quiz .ch .th{font-size:1.24cqw;line-height:1.5;color:#cfccbe;display:block}
+#quiz .sub{margin:.6cqw 0;padding-left:1cqw;font-size:1.24cqw;line-height:1.75}
+#quiz .ch{display:grid;grid-template-columns:2.2cqw 1fr;width:100%;text-align:left;border:.12cqw solid #55534a;border-radius:.6cqw;padding:.55cqw .9cqw;margin-top:.6cqw;font-size:1.3cqw;line-height:1.7;background:#1b1b18}
+#quiz .two{display:grid;grid-template-columns:1fr 1fr;gap:0 .8cqw}#quiz .two .ch{font-size:1.14cqw;white-space:nowrap}#quiz .ch:not([aria-disabled]):hover{border-color:var(--cy);background:#1f2524}
+
+#quiz .ch.ok{border-color:#62e08c;background:#17281c}#quiz .ch.ng{border-color:#ff5252;background:#2c1817}
+#quiz .k{font-weight:700;color:var(--hot)}
+#quiz .ex{margin-top:.9cqw;padding:.8cqw 1.1cqw;background:#20201c;border-radius:.6cqw;font-size:1.25cqw;line-height:1.8;animation:up .5s both}
+#quiz .ex strong{display:block;font-size:1.5cqw}
+#quiz .ex p.th{line-height:1.6;margin-top:.3cqw}
+#quiz .rv{margin-top:.6cqw;border:.12cqw solid var(--cy);color:var(--cy);border-radius:.5cqw;padding:.3cqw 1cqw;margin-right:.6cqw}
+#back{position:absolute;left:50%;transform:translateX(-50%);top:.9cqw;background:var(--cy);color:#0d1a1c;font-weight:700;border-radius:.5cqw;padding:.4cqw 1.2cqw;font-size:1.15cqw;z-index:5}
+#score{position:absolute;left:50%;transform:translateX(-50%);top:1cqw;font-size:1.5cqw;font-weight:700;background:rgba(19,19,17,.88);padding:.3cqw 1.2cqw;border-radius:.5cqw;color:var(--hot);white-space:nowrap}
+[hidden]{display:none!important}
+/* phones held upright: picture on top, words below */
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media (max-aspect-ratio:1/1){html,body{overflow:auto}body{display:block}
+ #stage{width:100vw;aspect-ratio:auto;min-height:100dvh;overflow:visible;padding-bottom:64px}
+ canvas{position:relative;height:auto;aspect-ratio:16/9}#ov,#ob{position:absolute;top:0}#fx{position:absolute;height:100%;aspect-ratio:auto}
+ #labels{height:56.25cqw;bottom:auto}.lb{font-size:2.3cqw}.lb .th{font-size:2.2cqw}.lb rt{display:none}
+ #cap,#cap.one{position:relative;left:0;right:0;top:0;margin-top:-13cqw;padding:0 16px;display:block}#cap h2,#cap .th h2{font-size:19px}#cap p,#cap .th p{font-size:16px}#cap>div+div{margin-top:14px}
+ #nav{position:fixed;left:12px;right:12px;bottom:0;height:56px;font-size:15px;background:var(--bg)}#nav .go{height:42px;padding:0 14px;margin-left:auto}#dots{display:none}
+ #tools{font-size:12px;top:4px}#top{display:none}#tip{max-width:86vw;padding:6px 12px;border-width:2px}#tip b{font-size:18px}#tip i{font-size:14px}#tip em{font-size:12px}#tip.flat{max-width:96vw}#tip.flat b{font-size:17px;margin:0 5px}#tip.flat i{font-size:14px;margin:0 5px}#tip.flat em{font-size:12px;margin:0 5px}#labels .bb .th{font-size:2.15cqw}.hint{position:fixed;top:auto;bottom:60px;font-size:13px;padding:4px 12px;white-space:normal;width:92vw;text-align:center}.tap{font-size:14px!important}#back{font-size:14px}#score{font-size:16px}
+ #quiz{position:relative;inset:auto;padding:12px 16px}#quiz .meta{font-size:13px}#quiz .stem,#quiz .ch,#quiz .sub,#quiz .ex{font-size:16px}#quiz .stem.th,#quiz .sub .th,#quiz .ch .th{font-size:15px}#quiz .two{display:block}#quiz .two .ch{font-size:16px;white-space:normal}#quiz .ch{grid-template-columns:28px 1fr;padding:10px;margin-top:8px}#quiz .ex strong{font-size:18px}}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="cv" aria-hidden="true"></canvas><canvas id="ob" aria-hidden="true" style="display:none"></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<div id="labels"></div>
+<div id="top"><div id="chap"></div><div id="shots"></div></div>
+<div id="tools"><button id="replay" class="on" title="R">↻ <span class="ja">もう一度</span> <span class="th">เล่นซ้ำ</span></button><button id="bja" class="on" aria-pressed="true">日本語</button><button id="bth" class="on" aria-pressed="true">ไทย</button><button id="fs" class="on" title="F" aria-label="全画面 / เต็มจอ">⛶</button></div>
+<button id="back" hidden></button><div id="score" hidden></div>
+<section id="cap" aria-live="polite"></section><section id="quiz" hidden></section>
+<nav id="nav"><button id="prev" class="go">← <span class="ja">前へ</span> <span class="th">ก่อนหน้า</span></button><div id="dots"></div><button id="next" class="go"><span class="ja">次へ</span> <span class="th">ถัดไป</span> →</button></nav>
+<div id="hint" class="hint"><span lang="th">ชี้เมาส์ (หรือแตะ) ที่คำภาษาญี่ปุ่น = เห็นคำแปลไทยเหนือคำนั้น</span></div>
+<canvas id="fx" aria-hidden="true"></canvas><div id="tip" role="tooltip" hidden></div>
+</main>
+<script>
+'use strict';
+/* ===== dot-matrix engine: every frame is painted on a 192x108 canvas, then each cell becomes one dot ===== */
+const W=192,H=108,TAU=Math.PI*2;
+const $=s=>document.querySelector(s);
+const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const lerp=(a,b,k)=>a+(b-a)*k;
+const pr=(t,a,b)=>cl((t-a)/(b-a));                       // progress of t between a and b
+const eo=k=>1-Math.pow(1-k,3), ei=k=>k*k*k, eio=k=>k*k*(3-2*k);
+const bk=k=>{const c=1.9;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)}; // overshoot
+const h=(i,j=0)=>{const s=Math.sin(i*127.1+j*311.7+1.7)*43758.5453;return s-Math.floor(s)};
+const G='150,148,138',WH='235,232,220',GO='255,200,87',RE='255,82,82',CY='84,214,232',OR='242,142,82';
+const cP='96,170,255',cD='98,224,140',cC='200,155,255',cA='255,126,178';
+const col=(c,a=1)=>`rgba(${c},${cl(a)})`;
+const low=document.createElement('canvas');low.width=W;low.height=H;
+let g=low.getContext('2d',{willReadFrequently:true});
+let lastC='';{const r=g.restore.bind(g);g.restore=()=>{r();lastC=''}}const full1=()=>{g.globalAlpha=1;lastC=''};
+let cz=1,ctx=0,cty=0;
+/* camera: look at (x,y) with zoom z; the picture area is centred on (96,39). cam() = back to normal */
+function cam(x=96,y=39,z=1,sx=0,sy=0){cz=z;ctx=W/2-x*z+sx;cty=39-y*z+sy;g.setTransform(z,0,0,z,ctx,cty)}
+const shk=(t,a)=>[Math.round(Math.sin(t*61)*a),Math.round(Math.cos(t*47)*a*.7)];
+const R=(x,y,w,hh,c,a=1)=>{if(a<.02)return;if(lastC!==c){g.fillStyle='rgb('+c+')';lastC=c}g.globalAlpha=a>1?1:a;
+  if(cz===1&&!ctx&&!cty)g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(hh));
+  else{const X=Math.round(x*cz+ctx),Y=Math.round(y*cz+cty),w2=Math.round(w*cz),h2=Math.round(hh*cz);if(w<=0||hh<=0)return;g.fillRect((X-ctx)/cz,(Y-cty)/cz,Math.max(1,w2)/cz,Math.max(1,h2)/cz)}};
+const D=(x,y,c,a=1)=>R(x,y,1,1,c,a);
+const B=(x,y,w,hh,c,a=1)=>{x=Math.round(x);y=Math.round(y);w=Math.round(w);hh=Math.round(hh);R(x,y,w,1,c,a);R(x,y+hh-1,w,1,c,a);R(x,y+1,1,hh-2,c,a);R(x+w-1,y+1,1,hh-2,c,a)};
+const C=(x,y,r,c,a=1)=>{if(r<=0||a<=0)return;full1();g.fillStyle=col(c,a);g.beginPath();g.arc(x+.5,y+.5,r,0,TAU);g.fill()};
+const O=(x,y,r,c,a=1,w=1.2,s=0,e=TAU)=>{if(r<=0||a<=0)return;full1();g.strokeStyle=col(c,a);g.lineWidth=w;g.beginPath();g.arc(x+.5,y+.5,r,s,e);g.stroke()};
+const Ln=(x1,y1,x2,y2,c,a=1,w=1.2)=>{if(a<=0)return;full1();g.strokeStyle=col(c,a);g.lineWidth=w;g.beginPath();g.moveTo(x1+.5,y1+.5);g.lineTo(x2+.5,y2+.5);g.stroke()};
+const P=(p,c,a=1)=>{if(a<=0)return;full1();g.fillStyle=col(c,a);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0]+.5,q[1]+.5):g.moveTo(q[0]+.5,q[1]+.5));g.closePath();g.fill()};
+const T=(s,x,y,size,c,a=1)=>{if(a<=0)return;full1();g.fillStyle=col(c,a);g.font=`900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)};
+// draw a set of poly-lines up to progress k; returns the pen tip
+function path(lines,k,c,a=1,w=1.3){let tot=0;const seg=[];lines.forEach(l=>{for(let i=1;i<l.length;i++){const d=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);seg.push([l[i-1],l[i],d]);tot+=d}});
+  let left=tot*cl(k),tip=lines[0][0];for(const [p,q,d] of seg){if(left<=0)break;const u=Math.min(1,left/d);tip=[lerp(p[0],q[0],u),lerp(p[1],q[1],u)];Ln(p[0],p[1],tip[0],tip[1],c,a,w);left-=d}return tip}
+// text -> list of dot positions (cached) so letters can be assembled from flying dots
+const ptc={};function textPts(s,size){const key=s+size;if(ptc[key])return ptc[key];const c=document.createElement('canvas');c.width=W;c.height=60;const x=c.getContext('2d');x.font=`900 ${size}px "Arial Black",Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(s,W/2,30);
+  const d=x.getImageData(0,0,W,60).data,o=[];for(let j=0;j<60;j++)for(let i=0;i<W;i++){const v=d[(j*W+i)*4+3];if(v>90)o.push([i-W/2,j-30,v/255])}return ptc[key]=o}
+function burst(x,y,t,c,n=40,sp=22,seed=0){if(t<0||t>1.6)return;const k=eo(t/1.6);for(let i=0;i<n;i++){const a=h(i,seed)*TAU,s=(.3+h(i,seed+9)*.7)*sp;D(x+Math.cos(a)*s*k,y+Math.sin(a)*s*k*.9+t*t*5,c,(1-t/1.6)*1.1)}}
+function ringpulse(x,y,t,c,rmax=30,d=1.4){if(t<0||t>d)return;const k=t/d;O(x,y,rmax*eo(k),c,(1-k)*.9,1.6)}
+/* 9-px icons made of dots */
+const IC={
+ person:['..###..','..###..','..###..','.#####.','#######','#######','##.#.##'],
+ plan:['#######','#.....#','#.#.#.#','#.###.#','#.#.#.#','#.....#','#######'],
+ key:['.###...','#...#..','#...#..','.###...','..#....','..##...','..#....','..##...'],
+ yen:['#...#','.#.#.','#####','..#..','#####','..#..','..#..'],
+ lock:['..###..','.#...#.','.#...#.','#######','###.###','###.###','#######'],
+ check:['.......#','......##','#....##.','##..##..','.####...','..##....'],
+ bolt:['...##','..##.','.##..','#####','..##.','.##..','##...'],
+ x:['#...#','.#.#.','..#..','.#.#.','#...#'],
+ bang:['##','##','##','##','..','##'],
+ mail:['#########','##.....##','#.#...#.#','#..#.#..#','#...#...#','#.......#','#########'],
+ phone:['######','#....#','#....#','#....#','#....#','######','##..##','######'],
+ server:['########','#.....##','########','........','########','#.....##','########'],
+ pc:['#########','#.......#','#.......#','#.......#','#########','....#....','..#####..'],
+ file:['#####..','#...##.','#....##','#.###.#','#.....#','#.###.#','#.....#','#######'],
+ usb:['.####.','.#..#.','######','######','######','######','.####.'],
+ gear:['..#.#..','.#####.','##...##','.#...#.','##...##','.#####.','..#.#..'],
+ star:['...#...','...#...','#######','.#####.','.#####.','.##.##.','#.....#'],
+ stairs:['......##','......##','...#####','...#####','########','########'],
+ shield:['#######','#..#..#','#..#..#','#######','#..#..#','.#.#.#.','..###..','...#...'],
+ eye:['..#####..','.#.....#.','#..###..#','#..###..#','.#.....#.','..#####..'],
+ q:['.###.','#...#','...#.','..#..','.....','..#..'],
+ cam:['######..','######.#','########','######.#','..##....','.####...'],
+ bulb:['.###.','#...#','#...#','#...#','.###.','.###.','..#..'],heart:['.#.#.','#####','#####','.###.','..#..'],hook:['...#','...#','...#','#..#','##.#','.##.'],
+ house:['...#...','..###..','.#####.','#######','.#...#.','.#.#.#.','.#.#.#.'],gem:['.#####.','#######','.#####.','..###..','...#...'],cup:['#####.','######','######','#####.','.###..'],
+ carrot:['..#.#','...#.','.###.','.###.','..##.','..#..'],drop:['..#..','..#..','.###.','#####','#####','.###.'],
+ doc:['######','#....#','#.##.#','#....#','#.##.#','#....#','######']};
+function I(n,x,y,c,a=1,s=1){const m=IC[n],w=m[0].length;x=Math.round(x-w*s/2);y=Math.round(y-m.length*s/2);m.forEach((r,j)=>{for(let i=0;i<w;i++)if(r[i]==='#')R(x+i*s,y+j*s,s,s,c,a)})}
+/* common scenery */
+function stars(t,n=70,ymax=60,c=G){for(let i=0;i<n;i++){const x=h(i,1)*W,y=h(i,2)*ymax;D(x,y,c,.18+.45*Math.pow(.5+.5*Math.sin(t*(.6+h(i,3)*1.6)+i*7),3))}}
+/* scenery that rarely changes is painted once and re-used; stamp = when to repaint */
+const lay={};function layer(key,stamp,fn){let l=lay[key];if(!l){const c=document.createElement('canvas');c.width=W;c.height=H;l=lay[key]={c,x:c.getContext('2d',{willReadFrequently:true}),s:null}}
+  if(l.s!==stamp){const m=g,q=[cz,ctx,cty];cz=1;ctx=cty=0;g=l.x;full1();g.clearRect(0,0,W,H);fn();g=m;[cz,ctx,cty]=q;l.s=stamp}full1();g.drawImage(l.c,0,0)}
+/* paint something inside a circle; much faster than a round clip */
+const dsc=document.createElement('canvas');dsc.width=W;dsc.height=H;const dg=dsc.getContext('2d',{willReadFrequently:true});
+function disc(x,y,r,fn){const m=g,t=m.getTransform();dg.setTransform(1,0,0,1,0,0);dg.globalAlpha=1;dg.clearRect(0,0,W,H);dg.setTransform(t);g=dg;full1();fn();full1();dg.globalCompositeOperation='destination-in';dg.fillStyle='#000';dg.beginPath();dg.arc(x,y,r,0,TAU);dg.fill();dg.globalCompositeOperation='source-over';g=m;full1();m.save();m.setTransform(1,0,0,1,0,0);m.drawImage(dsc,0,0);m.restore();full1()}
+const wav=(x,s=0)=>Math.sin(x*.043+s*2.1)*.5+Math.sin(x*.097+s*5.3)*.3+Math.sin(x*.21+s*1.7)*.2;
+function ground(y,c=G,a=1){layer('g'+y+c+a,1,()=>ground0(y,c,a))}
+function ground0(y,c,a){for(let i=0;i<W;i++){D(i,y,c,a);for(let j=1;j<34;j++){const v=j<2+wav(i*1.6,y)*2.5?.86:(.5-j*.012+(wav(i*2+j*9,j*.4)>.35?.3:0));D(i,y+j,c,v*a)}}}
+/* far mountains and drifting haze, like the reference picture */
+function hills(y,amp,seed,a=1,c=G){layer('h'+[y,amp,seed,a],1,()=>hills0(y,amp,seed,a,c))}
+function hills0(y,amp,seed,a,c){for(let x=0;x<W;x++){const r=Math.round(y-amp*(.55+.6*wav(x*1.25,seed)));D(x,r,c,.85*a);D(x,r+1,c,.66*a);for(let j=2;j<26&&r+j<72;j++)D(x,r+j,c,(j<3+wav(x*3,seed+2)*4?.6:.3)*a)}}
+function haze(t,a=1,c=G){const q=Math.floor(t*10);layer('z',q+'/'+a,()=>haze0(q/10,a,c))}
+function haze0(t,a,c){for(let x=0;x<W;x++){const b=9+7*wav(x+t*2.2,3)+2*Math.sin(x*.05-t*.2);for(let y=0;y<b;y++)D(x,y,c,(y>b-2.2?.7:.34)*a);const m=20+4*wav(x*1.4-t*3,7),w=5*wav(x*.8-t*3,1)-1;for(let y=m;y<m+w;y++)D(x,y,c,.42*a)}}
+function city(y,t,c=G,a=1,seed=0,mx=22){let x=-4,i=seed;while(x<W){const w=8+Math.floor(h(i,4)*11),hh=9+Math.floor(h(i,5)*mx);R(x,y-hh,w,hh,'20,20,18',a);B(x,y-hh,w,hh,c,.8*a);for(let yy=y-hh+3;yy<y-1;yy+=3)for(let xx=x+2;xx<x+w-2;xx+=3)D(xx,yy,h(xx,yy)>.72?GO:c,(h(xx,yy)>.4?.85:.45)*a*(.75+.25*Math.sin(t*1.3+xx*3+yy)));x+=w+1;i++}}
+function rack(x,y,hh,t,c=G,a=1,led=CY){B(x,y-hh,13,hh,c,.7*a);for(let j=y-hh+2;j<y-2;j+=4){R(x+2,j,9,2,c,.28*a);const on=h(Math.floor(t*3+j),x)>.45;D(x+9,j,on?led:c,on?a:.2*a);D(x+7,j,h(Math.floor(t*5+j*2),x)>.6?cD:c,.7*a)}}
+function rain(t,c=G,a=.4,n=60,sp=34){for(let i=0;i<n;i++){const x=Math.floor(h(i,6)*W),y=(h(i,7)*90+t*sp*(.6+h(i,8)))%90;for(let k=0;k<7;k++)D(x,y-k,c,a*(1-k/7))}}
+function orb(x,y,r,t,c=GO,a=1){C(x,y,r*.55,c,.95*a);for(let i=0;i<3;i++)O(x,y,r*(.75+i*.28)+Math.sin(t*2+i)*.6,c,(.62-i*.17)*a,1.2);for(let i=0;i<10;i++){const q=i/10*TAU+t*.4;D(x+Math.cos(q)*r*1.75,y+Math.sin(q)*r*1.75,c,(.3+.3*Math.sin(t*3+i))*a)}}
+function shield(x,y,s,c,a=1,fill=.3){const p=[[x-s,y-s],[x,y-s*1.25],[x+s,y-s],[x+s*.9,y+s*.35],[x,y+s*1.3],[x-s*.9,y+s*.35]];P(p,c,fill*a);path([[...p,p[0]]],1,c,a)}
+/* castle = the thing ISMS builds. k: 0..1 how many bricks are placed */
+const CAS=[[[62,70],[62,38],[66,38],[66,34],[70,34],[70,38],[74,38],[74,34],[78,34],[78,70]],[[114,70],[114,34],[118,34],[118,38],[122,38],[122,34],[126,34],[126,38],[130,38],[130,70]],[[78,46],[114,46]],[[84,46],[84,26],[96,16],[108,26],[108,46]],[[90,70],[90,58],[96,53],[102,58],[102,70]],[[62,70],[130,70]]];
+function castle(k,t,c,a=1){if(k>=2)layer('c'+c+a,1,()=>castle0(k,c,a));else castle0(k,c,a)}
+function castle0(k,c,a){for(let y=69;y>=17;y--)for(let x=62;x<=130;x++){let ins=(x<=78&&y>=38)||(x>=114&&y>=38)||(y>=46)||(x>=84&&x<=108&&y>=26-(12-Math.abs(x-96))*.83);if(x>90&&x<102&&y>57)ins=false;if(!ins)continue;const bx=x>>2,by=y>>1,o=(69-y)/53*.8+h(bx,by)*.18,q=pr(k,o,o+.05);if(q<=0)continue;const m=((x+(by%2)*2)%4===0||y%2===0)?.2:.52;D(x,y-(1-eo(q))*14,c,m*a*q)}}
+/* pixel actors (solid pixels, like the figure in the reference picture) */
+const PAL={o:'#f28e52',O:'#c9673a',k:'#141a2a',K:'#24304a',w:'#fff3dc',c:'#54d6e8',h:'#ffd9b0',d:'#4a5b8c',D:'#35426a',y:'#ffd257',
+ r:'#7a2338',R:'#54182a',b:'#0c0a10',p:'#a03550',e:'#ff4d4d',f:'#e8e6da',F:'#b9b6a6',n:'#8a7f9e',N:'#5f5676',g:'#c89bff',a:'#ffb84d',
+ m:'#e8483f',M:'#9c2430',v:'#9b5cff',V:'#5e2fb3',s:'#ffd9b0',S:'#6e8fb8',t:'#40608c',q:'#7fd99a',Q:'#4a9c66'};
+const SP={
+pico:['..oo........oo..','.oooo......oooo.','.oooooooooooooo.','.ooooooooooooooo'.slice(0,15)+'.','ooOOOOOOOOOOOOoo','oOkkkkkkkkkkkkOo','oOkkkkkkkkkkkkOo','oOkkkkkkkkkkkkOo','oOkkkkkkkkkkkkOo','oOKkkkkkkkkkkKOo','ooOOOOOOOOOOOOoo','.ooooooccoooooo.','..oooooccooooo..','.hooooooooooooh.','.hoooOOOOOOoooh.','...ooooooooooo..'],
+nil:['......rrrrrr......','....rrrrrrrrrr....','...rrrppppppprr...','..rrrpbbbbbbprrr..','..rrpbbbbbbbbprr..','..rrpbbbbbbbbprr..','..rrpbbbbbbbbprr..','..rrpbbbbbbbbprr..','..rrrpbbbbbbprrr..','...rrrppppppRrr...','..rrrrrrrrrrrrrr..','.rrrrrRrrrrRrrrrr.','.rrrrrRrrrrRrrrrr.','.rrrrRRrrrrRRrrrr.','.rrrrRrrrrrrRrrrr.','rrrrrRrrrrrrRrrrrr','rrrrRRrrrrrrRRrrrr','rrrrRrrrrrrrrRrrrr','.rrr.rrrr.rrrr.rr.'],
+owl:['.n..........n.','.nn........nn.','.nnnnnnnnnnnn.','nnffffnnffffnn','nffffffffffffn','nffffffffffffn','nffffffffffffn','nnffffaaffffnn','.nnnnnaannnnn.','.NnffffffffnN.','NNnfFffFffFnNN','NNnffFffFffnNN','NNnfFffFffFnNN','.NnnffffffnnN.','...aa....aa...'],
+bug:['m..mmm..m','.mmmmmmm.','mmwmmmwmm','.mmmmmmm.','m.MMMMM.m','..mMMMm..','m..m.m..m'],
+bug2:['v...v...v...v','.v.vvvvvvv.v.','..vvvvvvvvv..','vvwwvvvvvwwvv','.vvwvvvvvwvv.','vvvvvvvvvvvvv','.vVvwvwvwvVv.','v.VVVVVVVVV.v','.v.vVVVVVv.v.','v...v...v...v'],
+man:['..tttt..','.tsssst.','.skssks.','.ssssss.','..ssss..','.SSSSSS.','sSSSSSSs','sSSSSSSs','.SSSSSS.','.tt..tt.','.tt..tt.'],
+bot:['...q....','..qqqq..','.qwqqwq.','.qqqqqq.','..QQQQ..','.qqqqqq.','q.qqqq.q','..q..q..','.qq..qq.']};
+const ov=$('#ov'),o2=ov.getContext('2d');let U=1; // U: device px per grid cell
+const X2=x=>(x*cz+ctx)*U,Y2=y=>(y*cz+cty)*U;
+function px(x,y,w,hh,c){o2.fillStyle=c;const a=Math.round(X2(x)),b=Math.round(Y2(y));o2.fillRect(a,b,Math.round(X2(x+w))-a,Math.round(Y2(y+hh))-b)}
+// things made of dots can stand in front of an actor: wipe the actor there
+const erase=(x,y,w,hh)=>o2.clearRect(X2(x),Y2(y),w*cz*U,hh*cz*U);
+function A(name,x,y,s=.75,o={}){const m=SP[name],w=m[0].length,hh=m.length;const al=o.a==null?1:o.a;if(al<=0)return;o2.globalAlpha=cl(al);const sq=o.sq||0,x0=x-w*s/2,y0=y-hh*s*(1-sq);
+  for(let j=0;j<hh;j++){const r=m[j];for(let i=0;i<w;i++){const c=r[o.flip?w-1-i:i];if(c!=='.')px(x0+i*s,y0+j*s*(1-sq),s,s*(1-sq),o.flat?o.flat:o.tint&&c!=='k'&&c!=='b'?o.tint:PAL[c])}}o2.globalAlpha=1;return{x0,y0,s}}
+// the hero. m: mood, walk: leg phase
+function pico(x,y,t,m='idle',o={}){const s=o.s||.8,wk=o.walk?Math.sin(t*11):0,by=o.walk?Math.abs(wk)*.9:Math.sin(t*2.4)*.35;const sh=m==='scared'?Math.sin(t*46)*.35:0;x+=sh;const top=y-by-2*s;
+  const al=o.a==null?1:o.a;if(al<=0)return;const l=o.walk?wk*1.6*s:0;o2.globalAlpha=al;if(o.cape)for(let j=0;j<13;j++){const f=Math.sin(t*6-j*.45)*1.6*j/12;px(x-(8.4+j*.28)*s+f*s,top-(6.4-j*.62)*s,(16.8+j*.56)*s,.7*s,j%5===4?'#a82c3c':'#d33f50')}px(x-5*s+l,y-2.4*s,3.4*s,2.4*s,PAL.d);px(x+1.6*s-l,y-2.4*s,3.4*s,2.4*s,PAL.D);
+  A('pico',x,top,s,{a:al});o2.globalAlpha=al;
+  {const w=o.arm==='wave'?Math.sin(t*9)*1.2:0,u=(d)=>{px(x+(d>0?6.4+w:-8.6)*s,top-8.6*s,2.2*s,5.4*s,PAL.o);px(x+(d>0?6.4+w:-8.6)*s,top-10.4*s,2.2*s,2*s,PAL.h)};if(o.arm==='up'||o.arm==='wave')u(1);if(o.arm==='both'){u(1);u(-1)}
+   if(o.arm==='fwd'){px(x+6.4*s,top-3.8*s,4*s,2*s,PAL.o);px(x+10.4*s,top-3.8*s,1.8*s,2*s,PAL.h)}if(o.arm==='back'){px(x-10.4*s,top-3.8*s,4*s,2*s,PAL.o);px(x-12.2*s,top-3.8*s,1.8*s,2*s,PAL.h)}
+   const q=top-16*s;if(o.hat==='chef'){px(x-5*s,q-2.6*s,10*s,4*s,'#fff');px(x-6.4*s,q-5.6*s,12.8*s,3.4*s,'#fff');px(x-5*s,q+.4*s,10*s,1*s,'#cfd6e6')}
+   if(o.hat==='helmet'){px(x-6*s,q-1.4*s,12*s,3*s,'#ffd257');px(x-8*s,q+1.4*s,16*s,1.2*s,'#e0ac2e');px(x-1*s,q-2.2*s,2*s,3*s,'#fff3b8')}
+   if(o.hat==='cap'){px(x-6*s,q-1*s,12*s,2.4*s,'#35426a');px(x-7.4*s,q+1.2*s,15*s,1*s,'#1f2745');px(x-1*s,q-.6*s,2*s,1.4*s,'#ffd257')}
+   if(o.hat==='band'){px(x-8*s,q+3*s,16*s,1.5*s,'#ff4d5e');for(let j=0;j<4;j++)px(x+(8+j*1.4)*s,q+(3+Math.sin(t*8-j)*.9)*s,1.6*s,1.2*s,'#ff4d5e')}
+   if(o.hat==='det'){px(x-6*s,q-2*s,12*s,3.4*s,'#8a5a3c');px(x-8.4*s,q+1.2*s,16.8*s,1.2*s,'#6d452c');px(x-6*s,q+.2*s,12*s,1*s,'#3b2a22')}
+   if(o.hat==='mask'){px(x-6.4*s,q+4.4*s,12.8*s,6.4*s,'#50586e');px(x-4.6*s,q+6*s,9.2*s,2.8*s,'#8ff0ff')}}
+  if(o.hat==='mask'){o2.globalAlpha=1;return}const ex=x-8*s+(o.look||0)*s,ey=top-16*s,c={scared:'#ffffff',happy:'#ffe08a',brave:'#54d6e8',sad:'#8fb4ff'}[m]||'#7ff0ff';const E=(a,b,w,hh)=>px(ex+a*s,ey+b*s,w*s,hh*s,c);const bl=(t%3.4)<.13;
+  for(const u of [4,9]){if(m==='happy'){E(u,7,1,1);E(u+1,6,1,1);E(u+2,7,1,1)}else if(m==='sleep'||bl)E(u,7.5,3,.8);else if(m==='scared'){E(u,5.6,3,3.4);px(ex+(u+1)*s,ey+6.8*s,s,s,'#141a2a')}else if(m==='brave'){E(u,6.4,3,2);px(ex+(u===4?4:11)*s,ey+6.4*s,s,.9*s,'#141a2a');px(ex+(u===4?6:9)*s,ey+6.4*s,s,0,c)}else if(m==='sad'){E(u,7,3,1.6);E(u===4?4.4:10.4,9,.8,1)}else E(u+.4,6,2,3)}
+  o2.globalAlpha=1}
+function nil(x,y,t,o={}){const s=o.s||.9;const b=Math.sin(t*1.6)*.5;A('nil',x,y+b,s,o);const al=o.a==null?1:o.a;o2.globalAlpha=al;const gl=.75+.25*Math.sin(t*5),x0=x-9*s,y0=y+b-19*s;const c=`rgba(255,77,77,${gl})`;const L=(o.look||0)*s;
+  if(o.hurt){for(const u of [6,10]){px(x0+u*s,y0+5*s,s,s,'#fff');px(x0+(u+1)*s,y0+6*s,s,s,'#fff');px(x0+u*s,y0+7*s,s,s,'#fff')}}else{px(x0+5.4*s+L,y0+5*s,2.6*s,s,c);px(x0+6.2*s+L,y0+6*s,1.8*s,s,c);px(x0+10*s+L,y0+5*s,2.6*s,s,c);px(x0+10*s+L,y0+6*s,1.8*s,s,c)}o2.globalAlpha=1}
+function owl(x,y,t,o={}){const s=o.s||.8,b=Math.sin(t*2)*.3;A('owl',x,y+b,s,o);const al=o.a==null?1:o.a;o2.globalAlpha=al;const x0=x-7*s,y0=y+b-15*s,bl=(t%4)<.14,L=(o.look||0)*s;for(const u of [3,9]){if(bl)px(x0+u*s,y0+5.4*s,2*s,.6*s,'#2a2438');else px(x0+u*s+L,y0+4.4*s,2*s,2*s,'#2a2438')}
+  const m='#ffd257';px(x0+8*s,y0+3.4*s,4*s,.5*s,m);px(x0+8*s,y0+7*s,4*s,.5*s,m);px(x0+7.7*s,y0+3.6*s,.5*s,3.6*s,m);px(x0+11.8*s,y0+3.6*s,.5*s,3.6*s,m);o2.globalAlpha=1}
+const bug=(x,y,t,o={})=>A(o.big?'bug2':'bug',x,y+Math.sin(t*14+x)*.35,o.s||.62,o);
+// a magnifying glass on the sprite layer
+function lens(x,y,r,c='#ffd257'){const u=U*cz;o2.strokeStyle=c;o2.lineWidth=u*.9;o2.beginPath();o2.arc(X2(x),Y2(y),r*u,0,TAU);o2.stroke();o2.lineWidth=u*1.5;o2.beginPath();o2.moveTo(X2(x+r*.72),Y2(y+r*.72));o2.lineTo(X2(x+r*1.7),Y2(y+r*1.7));o2.stroke()}
+
+/* ---------- output: WebGL dots (with 2D fallback) ---------- */
+const cv=$('#cv');let gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true}),c2=null,loc={};
+const buf=new Float32Array(W*H*3),old=new Float32Array(W*H*3),out=new Uint8Array(W*H*4);
+function initGL(){const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',fs=`precision highp float;uniform sampler2D T;uniform vec2 R;uniform float time;const vec2 G=vec2(${W}.,${H}.);
+float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*G;vec2 c=floor(p),f=p-c-.5;vec3 k=texture2D(T,(c+.5)/G).rgb;float v=max(k.r,max(k.g,k.b));vec3 bg=vec3(.075,.074,.068);
+vec3 u=v>0.?k/v:vec3(0.);float tw=.94+.06*sin(time*1.7+hs(c)*6.283);float m=v*tw;if(m<.24&&mod(c.x+c.y,2.)>.5)m=0.;
+float r=m<.045?0.:mix(.13,.45,smoothstep(.06,.85,m));float e=G.x/R.x*.75;float d=r<=0.?0.:1.-smoothstep(r-e,r+e,length(f));
+vec3 gw=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 q=vec2(cos(a),sin(a));gw+=texture2D(T,(p+q*1.6)/G).rgb*.075+texture2D(T,(p+q*4.)/G).rgb*.04;}
+float sat=max(gw.r,max(gw.g,gw.b))-min(gw.r,min(gw.g,gw.b));
+vec3 o=bg+gw*gw*(.12+sat*.9);o=mix(o,u*(.36+.64*min(1.,m*1.15)),d);gl_FragColor=vec4(o,1.);}`;
+  const S=(ty,s)=>{const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
+  const p=gl.createProgram();gl.attachShader(p,S(gl.VERTEX_SHADER,vs));gl.attachShader(p,S(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const [q,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,q,v);
+  loc.R=gl.getUniformLocation(p,'R');loc.t=gl.getUniformLocation(p,'time')}
+try{if(gl)initGL()}catch(e){console.warn(e);gl=null}
+if(!gl){const n=cv.cloneNode();cv.replaceWith(n);c2=n.getContext('2d')}
+const view=()=>gl?cv:$('#cv');
+function resize(){const r=$('#stage').getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);const w=Math.max(320,Math.round(r.width*d)),hh=Math.round(w*H/W);for(const c of [view(),ov]){c.width=w;c.height=hh}U=w/W;const f=$('#fx');f.width=w;f.height=Math.round(r.height*d);if(gl)gl.viewport(0,0,w,hh)}
+addEventListener('resize',resize);
+/* wave = the change from one picture to the next. wt: 0 circle of light (new scene) 1 dissolve 2 scan line 3 iris 4 glitch 5 page slide */
+let wave=-1,wx=W/2,wy=40,wt=0,wd=1;
+/* mouse: mb = light left on the dot grid, rip = click waves */
+const mb=new Float32Array(W*H),rip=[];let mOn=0,mCol=[.33,.84,.91];
+const mix3=[0,0,0];
+function present(time,dt,full){const d=g.getImageData(0,0,W,H).data,fade=Math.pow(.03,dt);if(wave>=0)wave+=dt;const rad=wave<0?1e9:ei(cl(wave/.95))*60+wave*150;let k=wave<0?1:wave/wd;if(wt===0?rad>240:k>=1)wave=-1;
+  const on=wave>=0,ty=wt,ek=eio(cl(k)),off=Math.round(W*ek),fr=Math.floor(wave*22),mf=Math.pow(.016,dt);for(let n=rip.length;n--;){rip[n].t+=dt;if(rip[n].t>1.1)rip.splice(n,1)}
+  for(let y=0,i=0,q=0,n=0;y<H;y++){const lim=full?1:cl((79-y)/6);let gs=0,go=0,gt=0;if(on&&ty===4){const bd=y>>2;gs=Math.round((h(bd,fr)-.5)*46*(1-k)*(h(bd,fr+5)>.45?1:0));go=h(bd+7,fr>>1)>k*1.15?1:0;gt=gs?(h(bd,fr+2)>.5?1:2):0}
+   for(let x=0;x<W;x++,i+=4,q+=3,n++){let r=d[i]/255*lim,gg=d[i+1]/255*lim,b=d[i+2]/255*lim;
+    r=buf[q]=Math.max(r,buf[q]*fade);gg=buf[q+1]=Math.max(gg,buf[q+1]*fade);b=buf[q+2]=Math.max(b,buf[q+2]*fade);
+    if(on){let e,gw=0;if(ty===0){e=Math.hypot(x-wx,y-wy)+h(x,y)*9-rad;if(e>-7&&e<7)gw=1-Math.abs(e)/7}
+     else if(ty===1){e=h(x,y)-k*1.12;if(e>-.1&&e<0)gw=.35}
+     else if(ty===2){e=x+h(x,y)*7-ek*214;if(e>-9&&e<2)gw=e>-1.5?1:.5*(1+e/9)}
+     else if(ty===3){const dd=Math.hypot(x-wx,(y-wy)*1.05);if(k<.5){e=1;const z=(1-k*2)*(1-k*2)*150;if(dd>z)e=2;if(Math.abs(dd-z)<1.6)gw=.8}else{e=-1;const z=(k*2-1)*(k*2-1)*170;if(dd>z)e=2;if(Math.abs(dd-z)<1.6)gw=.8}}
+     else if(ty===4){const sx=q+gs*3,a=x+gs>=0&&x+gs<W;e=0;const s=go?old:buf;if(!go&&gs<0){}r=a?s[sx]:0;gg=a?s[sx+1]:0;b=a?s[sx+2]:0;if(gt===1)r*=.25;else if(gt===2){gg*=.35;b*=.45}}
+     else{e=0;if(x<W-off){const s=q+off*3;r=old[s];gg=old[s+1];b=old[s+2]}else{const m=(y*W+x-(W-off))*4;r=d[m]/255*lim;gg=d[m+1]/255*lim;b=d[m+2]/255*lim}if(x===W-off||x===W-off-1)gw=.9}
+     if(e===2){r=gg=b=0}else if(e>0){r=old[q];gg=old[q+1];b=old[q+2]}
+     if(gw>0){const z=gw*(full?1:Math.max(lim,.25));r=Math.max(r,z*.55);gg=Math.max(gg,z*.9);b=Math.max(b,z)}}
+    // mouse light
+    let m=mb[n];if(m>.01){m=mb[n]=m*mf;const s=cl((m-h(x,y)*.3*(1-m))*1.25);if(s>.03){const z=s*(full||lim>.5?1:.5),w=s*s;r=Math.max(r,z*lerp(.36,.75,w));gg=Math.max(gg,z*lerp(.42,1,w));b=Math.max(b,z)}}
+    for(const p of rip){const dd=Math.hypot(x-p.x,y-p.y)-p.t*62;if(dd>-5&&dd<1.4){const z=(dd>0?1-dd/1.4:1+dd/5)*(1-p.t/1.1)*(full||lim>.5?.95:.5);r=Math.max(r,z*p.c[0]);gg=Math.max(gg,z*p.c[1]);b=Math.max(b,z*p.c[2])}}
+    out[i]=r*255;out[i+1]=gg*255;out[i+2]=b*255;out[i+3]=255}}
+  if(gl){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,out);gl.uniform2f(loc.R,cv.width,cv.height);gl.uniform1f(loc.t,time);gl.drawArrays(gl.TRIANGLES,0,3)}
+  else{c2.fillStyle='#131311';c2.fillRect(0,0,c2.canvas.width,c2.canvas.height);for(let i=0;i<W*H;i++){const r=out[i*4],q=out[i*4+1],b=out[i*4+2],v=Math.max(r,q,b)/255;if(v<.06||(v<.24&&(i%W+(i/W|0))%2))continue;const s=(.3+.6*v)*U,k=(.36+.64*v)/v;c2.fillStyle=`rgb(${r*k|0},${q*k|0},${b*k|0})`;c2.fillRect((i%W+.5)*U-s/2,((i/W|0)+.5)*U-s/2,s,s)}}}
+
+/* ===== cartoon people and props ===== */
+const BK='0,0,0';
+const shd=(()=>{const c={};return(x,k)=>c[x+k]||(c[x+k]='#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(x.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join(''))})();
+const SK='#ffd9b0';
+/* the staff: three young workers and the boss */
+const ST=[{h:'#4a3228',c:'#5f8fd0'},{h:'#8a4b2a',c:'#e08aa8',long:1},{h:'#2f3040',c:'#7dbb84',glass:1},{h:'#c9c6ba',c:'#8b90a4',tie:1}];
+/* one small person. arm: up wave both fwd back type  mood: happy scared sad sleep talk */
+function per(x,y,t,o={}){const s=o.s||.62,f=o.flip?-1:1,al=o.a==null?1:o.a;if(al<=0)return;const i=o.i||0,HR=o.h||'#4a3228',CL=o.c||'#5f8fd0',CD=shd(CL,.76),PN=o.p||'#39446e',m=o.m||'idle';
+ const wk=o.walk?Math.sin(t*10+i):0,jy=o.hop&&!o.walk?Math.abs(Math.sin(t*5.5+i*.7))*o.hop:0,by=o.walk?Math.abs(wk)*.7:o.hop?Math.abs(Math.sin(t*5.5+i*.7))*o.hop:Math.max(0,Math.sin(t*2.1+i))*.25,sh=m==='scared'?Math.sin(t*44+i)*.3:0;
+ o2.globalAlpha=al;const X=x+sh,Y=y-by,q=(a,b,w,hh,c)=>px(f>0?X+a*s:X-(a+w)*s,Y+b*s,w*s,hh*s,c);
+ if(!o.sit){const l=wk*1.7,y0=y;y-=jy;px(X+(-3.6+l)*s,y-(4.4)*s,3*s,4.4*s,PN);px(X+(.6-l)*s,y-4.4*s,3*s,4.4*s,shd(PN,.8));px(X+(-3.8+l)*s,y-1*s,3.4*s,1*s,'#1d2030');px(X+(.6-l)*s,y-1*s,3.4*s,1*s,'#1d2030');y=y0}
+ if(o.long)q(-5.4,-19,10.8,9,HR);
+ q(-4,-11,8,7,CL);q(2.6,-11,1.4,7,CD);if(!o.back){q(-1.6,-11,3.2,1.2,'#fff');if(o.tie)q(-.6,-10.4,1.2,4.4,'#d0464f')}
+ const armD=d=>{q(d>0?4:-6,-10.8,2,4.8,CD);q(d>0?4:-6,-6,2,1.6,SK)},armU=(d,w=0)=>{q((d>0?4:-6)+w,-15.6,2,6,CD);q((d>0?4:-6)+w,-17.4,2,1.8,SK)};
+ const r=o.arm;if(r==='up'){armD(-1);armU(1)}else if(r==='wave'){armD(-1);armU(1,Math.sin(t*9+i)*1.1)}else if(r==='both'){armU(1);armU(-1)}else if(r==='fwd'){armD(-1);q(4,-10,4.4,2,CD);q(8.4,-10,1.8,2,SK)}else if(r==='type'){const z=Math.sin(t*22+i)*.5;q(-5.6,-9.4,2,3.4,CD);q(3.6,-9.4,2,3.4,CD);q(-4.6,-6.6+z,2.4,1.6,SK);q(2.2,-6.6-z,2.4,1.6,SK)}else if(r==='carry'){armU(1);armU(-1)}else{armD(1);armD(-1)}
+ // head
+ if(o.back){q(-4.4,-20,8.8,8.4,HR);q(-5,-18.6,10,5.4,HR);q(-2,-11.8,4,1,SK);o2.globalAlpha=1;return}
+ q(-4,-19,8,8,SK);q(-5,-21,10,3,HR);q(-5,-19,1.2,4,HR);q(3.8,-19,1.2,4,HR);q(-4,-18.2,3,1,HR);q(1.4,-18.2,2.6,1,HR);
+ const L=o.look||0,e=[-2.6+L,1.4+L],bl=(t+i*1.3)%3.7<.13;for(const a of e){if(m==='happy')q(a-.2,-15.6,1.6,.7,'#2a2438');else if(m==='sleep'||bl)q(a-.2,-15,1.6,.5,'#2a2438');else if(m==='scared'){q(a-.4,-16.8,2,2.4,'#fff');q(a+.3,-16,.8,.9,'#2a2438')}else q(a,-16.4,1.2,2,'#2a2438')}
+ if(o.glass){q(-3.4,-17,3,.5,'#e8e6da');q(.4,-17,3,.5,'#e8e6da');q(-3.4,-14.2,3,.5,'#e8e6da');q(.4,-14.2,3,.5,'#e8e6da');q(-.4,-16,.8,.5,'#e8e6da')}
+ const tk=m==='talk'&&Math.sin(t*13)>0;if(m==='happy'||tk)q(-1.2,-13.4,2.4,1.4,'#a13c34');else if(m==='scared')q(-.8,-13.6,1.6,1.8,'#8c2f2a');else if(m==='sad'){q(-1.2,-12.8,2.4,.6,'#a13c34');q(e[0],-14+((t*3)%3),.8,1.2,'#7fc4ff')}else q(-.8,-13,1.6,.6,'#b5654a');
+ o2.globalAlpha=1}
+/* a face close to the camera. mood: idle happy shock think sad talk */
+function bust(x,y,t,o={}){const s=o.s||1.5,f=o.flip?-1:1,al=o.a==null?1:o.a;if(al<=0)return;const HR=o.h||'#4a3228',HD=shd(HR,.75),CL=o.c||'#5f8fd0',m=o.m||'idle',i=o.i||0;o2.globalAlpha=al;const Y=y+Math.sin(t*2+i)*.35,X=x+(m==='shock'?Math.sin(t*40)*.4:0),q=(a,b,w,hh,c)=>px(f>0?X+a*s:X-(a+w)*s,Y+b*s,w*s,hh*s,c);
+ if(o.long){q(-10,-25,20,18,HD)}
+ q(-12,-6,24,8,CL);q(-10,-7.4,20,1.6,CL);q(8,-6,4,8,shd(CL,.76));q(-3,-10,6,4,shd(SK,.86));q(-5,-7.6,4,2.4,'#fff');q(1,-7.6,4,2.4,'#fff');if(o.tie){q(-1.2,-6.6,2.4,8,'#d0464f')}
+ q(-8,-24,16,14.4,SK);q(-6.6,-9.8,13.2,1,SK);q(-9.2,-18,1.4,3.6,SK);q(7.8,-18,1.4,3.6,SK);
+ q(-9,-27.6,18,4.6,HR);q(-7.6,-29,15.2,1.6,HR);q(-9.2,-24,2,6.2,HR);q(7.2,-24,2,6.2,HR);q(-7.2,-23.4,5,2,HR);q(.6,-23.4,6.6,2,HR);q(-3,-23.2,2.4,1,HD);
+ if(o.long){q(-10.4,-24,2.8,14,HR);q(7.6,-24,2.8,14,HR)}
+ const bl=(t+i*1.7)%3.9<.14;for(const a of [-5.4,2.2]){const br=m==='shock'?-22:m==='think'?-21.4:-20.8;if(m==='sad')q(a+(a<0?.4:-.4),-20.4,3,.8,HD);else q(a,br,3.2,.8,HD);
+  if(m==='happy'){q(a,-17,1,1,'#2a2438');q(a+1,-18,1.4,1,'#2a2438');q(a+2.4,-17,1,1,'#2a2438')}else if(bl)q(a,-16.6,3.2,.8,'#2a2438');else if(m==='shock'){q(a-.4,-19.4,4,4.8,'#fff');q(a+1.2,-17.6,1.3,1.4,'#2a2438')}
+  else{const lx=(o.look||0)*.6,ly=m==='think'?-.9:0;q(a,-19.2,3.2,4,'#fff');q(a+.4+lx,-19.2+ly+.3,2.3,3.4,'#2a2438');q(a+.7+lx,-18.7+ly+.3,.9,.9,'#fff')}}
+ if(o.glass){const c='#e8e6da';for(const a of [-6.4,1.4]){q(a,-20,5,.7,c);q(a,-14.6,5,.7,c);q(a,-20,.7,6,c);q(a+4.4,-20,.7,6,c)}q(-1.4,-17.6,2.8,.7,c)}
+ q(-7.2,-14.4,2.4,1.2,'#ffb39a');q(4.8,-14.4,2.4,1.2,'#ffb39a');
+ const tk=m==='talk'&&Math.sin(t*13)>-.2;if(m==='happy'||tk){q(-2.4,-13.6,4.8,2.2,'#a13c34');q(-1.4,-12.2,2.8,.8,'#ff9d8a')}else if(m==='shock')q(-1.6,-13.8,3.2,3.4,'#8c2f2a');else if(m==='sad'){q(-1.8,-12,3.6,.8,'#a13c34');q(-5,-15+((t*4)%5),1.2,1.6,'#7fc4ff')}else if(m==='think')q(-.4,-12.8,2.6,.8,'#b5654a');else q(-1.6,-12.8,3.2,.8,'#b5654a');
+ if(m==='shock')q(9.6,-25+((t*5)%4),1.4,2.2,'#7fc4ff');o2.globalAlpha=1}
+/* NULL seen from behind */
+const nilBack=(x,y,t,s=1.6)=>{A('nil',x,y+Math.sin(t*1.6)*.4,s,{flat:'#3a1420'});A('nil',x,y+Math.sin(t*1.6)*.4+s*1.2,s*.93,{flat:'#5a1b2c'})};
+
+/* ----- props made of dots ----- */
+function floor(y,c=G){layer('f'+y+c,1,()=>{R(0,y,W,1,c,1);R(0,y+1,W,1,c,.8);for(let j=2;j<26;j++)for(let k=-20;k<=20;k++){const x=96+k*9*(1+j*.09);D(x,y+j,c,.5-j*.012);if(j===5||j===12)for(let e=0;e<9*(1+j*.09);e++)D(x+e,y+j,c,.32)}})}
+/* indoor wall with a soft dotted paper */
+function room(y,c=G,a=1){layer('r'+y+c+a,1,()=>{for(let j=0;j<y;j++)for(let i=0;i<W;i++)if(j%6===0&&(i+(j%12?4:0))%8===0)D(i,j,c,.42*a);for(let i=0;i<W;i++){D(i,y-5,c,.45*a)}});floor(y,c)}
+function desk(x,y,w,hh=10,c=G){erase(x,y-hh,w,hh);R(x,y-hh,w,hh,BK,1);R(x,y-hh,w,2,c,1);R(x+1,y-hh+2,w-2,hh-2,c,.26);B(x+1,y-hh+2,w-2,hh-2,c,.7)}
+function mon(x,y,w,hh,c,t,fn){R(x-1,y-3,3,3,c,.8);R(x-4,y-1,9,1,c,1);const X=x-w/2,Y=y-3-hh;R(X,Y,w,hh,BK,1);R(X+1,Y+1,w-2,hh-2,c,.16);B(X,Y,w,hh,c,1);if(fn)fn(X+2,Y+2,w-4,hh-4);else for(let i=0;i<(hh-4)/2.4;i++)R(X+3,Y+3+i*2.4,2+h(i,Math.floor(t*2.5+i*.7))*(w-8),1,i%3===1?WH:c,.85)}
+function winw(x,y,w,hh,t,o={}){R(x,y,w,hh,BK,1);if(o.day){R(x,y,w,hh,'120,190,230',.4);C(x+w*.7,y+hh*.35,3,GO,1);C(x+((t*2)%(w+8))-4,y+hh*.6,2.4,WH,.8)}else{for(let i=0;i<9;i++)D(x+1+h(i,2)*(w-2),y+1+h(i,3)*(hh-2),WH,.35+.5*h(i,Math.floor(t*2)));if(o.moon){C(x+w*.7,y+hh*.35,3,GO,.95);C(x+w*.7+1.4,y+hh*.35-1,2.5,BK,1)}}if(o.rain)for(let i=0;i<12;i++){const u=(h(i,4)+t*1.4)%1;R(x+h(i,5)*w,y+u*(hh-3),1,3,CY,.7)}B(x-1,y-1,w+2,hh+2,G,1);if(!o.open){R(x+w/2,y,1,hh,G,.9);R(x,y+hh/2,w,1,G,.9)}R(x-2,y+hh+1,w+4,1,G,.9)}
+const cloud=(x,y,s,c=G,a=.6)=>{C(x,y,4*s,c,a);C(x+5*s,y+.6*s,3.2*s,c,a);C(x-5*s,y+.8*s,3*s,c,a);C(x+1.5*s,y-2*s,3.2*s,c,a);R(x-7*s,y+2*s,14*s,2*s,c,a)};
+function umb(x,y,r,c){const p=[];for(let i=0;i<=16;i++){const a=Math.PI+i/16*Math.PI;p.push([x+Math.cos(a)*r,y+Math.sin(a)*r*.7])}P(p,c,.45);path([p],1,c,1,1.5);path([[[x-r,y],[x-r*.5,y+1.6],[x,y],[x+r*.5,y+1.6],[x+r,y]]],1,c,1,1.2);Ln(x,y-r*.7,x,y+r*.95,WH,.9)}
+function bldg(x,y,w,hh,t,c=G,lit=.6,sd=0){R(x,y-hh,w,hh,BK,1);B(x,y-hh,w,hh,c,.95);for(let b=y-hh+3;b<y-3;b+=5)for(let a=x+3;a<x+w-3;a+=5)R(a,b,2,3,h(a+sd,b)<lit?GO:c,h(a+sd,b)<lit?.95:.35)}
+function tree(x,y,s,c,t,n=1){R(x-1,y-9*s,2,9*s,OR,.7);for(let i=0;i<70*s*n;i++){const a=h(i,1)*TAU,r=Math.sqrt(h(i,2))*9*s;D(x+Math.cos(a)*r+Math.sin(t*1.5+i)*.4,y-13*s+Math.sin(a)*r*.8,c,.6+.4*h(i,3))}}
+/* falling petals / leaves / snow */
+function fall(t,n,c,sp=9,sw=6,y1=70){for(let i=0;i<n;i++){const y=(h(i,1)*y1+t*sp*(.6+h(i,2)*.8))%y1,x=(h(i,3)*W+Math.sin(t*1.4+i)*sw+t*4*h(i,4))%W;R(x,y,h(i,5)>.6?2:1,1,c,.9)}}
+function flame(x,y,s,t){for(let i=0;i<12;i++){const u=(t*1.8+i/12)%1;C(x+(h(i,1)-.5)*7*s*(1-u*.6)+Math.sin(t*9+i)*.6,y-u*7*s,(1.7-u*1.4)*s,u<.4?GO:u<.7?OR:RE,1-u*.6)}}
+function steam(x,y,t,c=WH,n=9){for(let i=0;i<n;i++){const u=(t*.45+i/n)%1;D(x+(i%3-1)*3+Math.sin(t*2+i+u*5)*2,y-u*16,c,.8*(1-u))}}
+/* sparks that keep flying */
+function spark(x,y,t,c=GO,n=14,r=10){for(let i=0;i<n;i++){const u=(t*2.2+h(i,1))%1,a=h(i,Math.floor(t*2.2+h(i,1)))*TAU;D(x+Math.cos(a)*r*u,y+Math.sin(a)*r*u+u*u*5,i%3?c:WH,1-u)}}
+/* comic speed lines from a centre */
+function speed(x,y,t,c=G,r0=34,n=46,a=.7){for(let i=0;i<n;i++){const b=i/n*TAU+h(i,1)*.1,k=(h(i,2)+t*1.6)%1,r=r0+h(i,3)*14+k*20;for(let j=0;j<16;j++)D(x+Math.cos(b)*(r+j*1.7),y+Math.sin(b)*(r+j*1.7)*.8,c,a*(j/16)*(1-k*.4))}}
+/* shining rays */
+function rays(x,y,t,c=GO,r1=14,r2=60,n=12,a=.22){for(let i=0;i<n;i++){const b=i/n*TAU+t*.25,w=.11;P([[x+Math.cos(b-w*.4)*r1,y+Math.sin(b-w*.4)*r1],[x+Math.cos(b-w)*r2,y+Math.sin(b-w)*r2],[x+Math.cos(b+w)*r2,y+Math.sin(b+w)*r2],[x+Math.cos(b+w*.4)*r1,y+Math.sin(b+w*.4)*r1]],c,a)}}
+/* a sheet of paper; k = how much is written; tick = draws check marks */
+function sheet(x,y,w,hh,k,c=WH,tick=0){R(x,y,w,hh,BK,1);R(x,y,w,hh,c,.12);B(x,y,w,hh,c,1);const n=Math.floor((hh-4)/5);for(let i=0;i<n;i++){const z=cl(k*n-i);if(tick){B(x+2,y+3+i*5,3,3,c,.9);if(z>.5){Ln(x+2,y+4+i*5,x+3,y+5+i*5,cD,1,1.5);Ln(x+3,y+5+i*5,x+6,y+2+i*5,cD,1,1.5)}R(x+8,y+4+i*5,(w-11),1,c,.8)}else R(x+3,y+3+i*5,(w-6)*z*(i%3===2?.6:1),1,c,.95)}}
+/* dotted comic frame */
+const frame2=(x,y,w,hh,c,k=1)=>{R(x,y,w,hh,BK,1);B(x+w/2*(1-k),y+hh/2*(1-k),w*k,hh*k,c,1);B(x+1+w/2*(1-k),y+1+hh/2*(1-k),(w-2)*k,(hh-2)*k,c,.35)};
+/* clip the dots AND the actors to a box while fn draws */
+function inBox(x,y,w,hh,fn){g.save();g.beginPath();g.rect(x,y,w,hh);g.clip();o2.save();o2.beginPath();o2.rect(X2(x),Y2(y),w*cz*U,hh*cz*U);o2.clip();fn();o2.restore();g.restore()}
+/* big soft light cone */
+const cone=(x,y,a,w,len,c,al=.24)=>P([[x,y],[x+Math.cos(a-w)*len,y+Math.sin(a-w)*len],[x+Math.cos(a+w)*len,y+Math.sin(a+w)*len]],c,al);
+const moon=(x,y,r,a=1)=>{C(x,y,r,WH,.75*a);C(x-r*.3,y-r*.2,r*.2,G,.5*a);C(x+r*.25,y+r*.3,r*.26,G,.5*a);C(x+r*.35,y-r*.4,r*.13,G,.5*a);O(x,y,r+3,WH,.25*a);};
+/* one shot after another: S({...,shots:[{d:seconds,tr:cut type,draw(t),L:[labels]}]}) ; the last shot stays */
+const cut=(o)=>{let s=0;o.st=[];o.L=[];o.shots.forEach((q,i)=>{o.st.push(s);const last=i===o.shots.length-1;(q.L||[]).forEach(l=>{const [x,y,ja,th,c,at,un,op]=l;o.L.push([x,y,ja,th,c,s+at,un?s+un:last?1e9:s+q.d-.12,op])});s+=q.d});o.len=s;
+  o.at=t=>{let i=0;while(i<o.st.length-1&&t>=o.st[i+1])i++;return i};o.draw=t=>{const i=o.at(t);o.shots[i].draw(t-o.st[i])};return o};
+
+const QUESTIONS=[{"id":"Q1","meta":"Q1. 令和8年度 問100","pointJa":"ISMSの活動内容","pointTh":"กิจกรรมของ ISMS","sceneId":1,"stemJa":"ISMSの<ruby>活動<rt>かつどう</rt></ruby>に<ruby>関<rt>かん</rt></ruby>する<ruby>記述<rt>きじゅつ</rt></ruby>として，<ruby>最<rt>もっと</rt></ruby>も<ruby>適切<rt>てきせつ</rt></ruby>なものはどれか。","stemTh":"ข้อใดเป็นข้อความเกี่ยวกับกิจกรรมของ ISMS ที่เหมาะสมที่สุด","choices":[{"key":"ア","ja":"<ruby>企業<rt>きぎょう</rt></ruby>のコスト<ruby>削減<rt>さくげん</rt></ruby>や<ruby>製品<rt>せいひん</rt></ruby>の<ruby>品質<rt>ひんしつ</rt></ruby>，サービスの<ruby>改善<rt>かいぜん</rt></ruby>などのために，<ruby>業務<rt>ぎょうむ</rt></ruby>プロセスを<ruby>改善<rt>かいぜん</rt></ruby>する。","th":"ปรับปรุงกระบวนการทางธุรกิจ เพื่อลดต้นทุนขององค์กร ปรับปรุงคุณภาพผลิตภัณฑ์และบริการ เป็นต้น"},{"key":"イ","ja":"<ruby>顧客<rt>こきゃく</rt></ruby>の<ruby>満足<rt>まんぞく</rt></ruby><ruby>度<rt>ど</rt></ruby>を<ruby>高<rt>たか</rt></ruby>めるために，ITサービスの<ruby>品質<rt>ひんしつ</rt></ruby>を<ruby>継続的<rt>けいぞくてき</rt></ruby>に<ruby>改善<rt>かいぜん</rt></ruby>する。","th":"ปรับปรุงคุณภาพบริการ IT อย่างต่อเนื่องเพื่อเพิ่มความพึงพอใจของลูกค้า"},{"key":"ウ","ja":"<ruby>情報資産<rt>じょうほうしさん</rt></ruby>を<ruby>洗<rt>あら</rt></ruby>い<ruby>出<rt>だ</rt></ruby>し，リスクの<ruby>特定<rt>とくてい</rt></ruby>と<ruby>分析<rt>ぶんせき</rt></ruby><ruby>及<rt>およ</rt></ruby>び<ruby>評価<rt>ひょうか</rt></ruby>を<ruby>行<rt>おこな</rt></ruby>い，<ruby>情報資産<rt>じょうほうしさん</rt></ruby>を<ruby>管理<rt>かんり</rt></ruby>する。","th":"ระบุทรัพย์สินสารสนเทศ ระบุ วิเคราะห์ และประเมินความเสี่ยง แล้วบริหารจัดการทรัพย์สินสารสนเทศ"},{"key":"エ","ja":"<ruby>製品<rt>せいひん</rt></ruby>とサービスの<ruby>開発<rt>かいはつ</rt></ruby>プロセスの<ruby>成熟<rt>せいじゅく</rt></ruby><ruby>度<rt>ど</rt></ruby>を<ruby>評価<rt>ひょうか</rt></ruby>し，<ruby>改善<rt>かいぜん</rt></ruby>する。","th":"ประเมินและปรับปรุงความสมบูรณ์ของกระบวนการพัฒนาผลิตภัณฑ์และบริการ"}],"answer":"ウ","explainJa":"ISMS（<ruby>情報<rt>じょうほう</rt></ruby>セキュリティマネジメントシステム）は，<ruby>情報資産<rt>じょうほうしさん</rt></ruby>を<ruby>洗<rt>あら</rt></ruby>い<ruby>出<rt>だ</rt></ruby>し，リスクの<ruby>特定<rt>とくてい</rt></ruby>・<ruby>分析<rt>ぶんせき</rt></ruby>・<ruby>評価<rt>ひょうか</rt></ruby>を<ruby>行<rt>おこな</rt></ruby>って<ruby>情報資産<rt>じょうほうしさん</rt></ruby>を<ruby>管理<rt>かんり</rt></ruby>する<ruby>活動<rt>かつどう</rt></ruby>です。アは<ruby>業務改善<rt>ぎょうむかいぜん</rt></ruby>（BPR<ruby>等<rt>とう</rt></ruby>），イはITサービスマネジメント（ITSMS），エは<ruby>開発<rt>かいはつ</rt></ruby>プロセスの<ruby>成熟<rt>せいじゅく</rt></ruby><ruby>度<rt>ど</rt></ruby><ruby>評価<rt>ひょうか</rt></ruby>（CMMI<ruby>等<rt>とう</rt></ruby>）の<ruby>説明<rt>せつめい</rt></ruby>です。","explainTh":"ISMS (ระบบบริหารความมั่นคงปลอดภัยสารสนเทศ) คือกิจกรรมที่ระบุทรัพย์สินสารสนเทศ ระบุ วิเคราะห์ และประเมินความเสี่ยง แล้วบริหารจัดการทรัพย์สินนั้น ข้อ ア คือการปรับปรุงกระบวนการธุรกิจ (BPR) ข้อ イ คือการบริหารบริการ IT (ITSMS) และข้อ エ คือการประเมินความสมบูรณ์ของกระบวนการพัฒนา (CMMI)"},{"id":"Q2","meta":"Q2. 令和8年度 問93","pointJa":"ISMSで最初に行う項目","pointTh":"สิ่งที่ทำก่อนใน ISMS","sceneId":3,"stemJa":"<ruby>次<rt>つぎ</rt></ruby>のISMSにおける<ruby>実施項目<rt>じっしこうもく</rt></ruby>のうち，<ruby>最初<rt>さいしょ</rt></ruby>に<ruby>行<rt>おこな</rt></ruby>うものはどれか。","stemTh":"ในรายการที่ดำเนินการของ ISMS ต่อไปนี้ ข้อใดต้องทำเป็นอันดับแรก","choices":[{"key":"ア","ja":"ISMSの<ruby>適用<rt>てきよう</rt></ruby><ruby>範囲<rt>はんい</rt></ruby>の<ruby>決定<rt>けってい</rt></ruby>","th":"การกำหนดขอบเขตการใช้ ISMS"},{"key":"イ","ja":"<ruby>情報<rt>じょうほう</rt></ruby>セキュリティリスクアセスメント","th":"การประเมินความเสี่ยงด้านความมั่นคงปลอดภัยสารสนเทศ"},{"key":"ウ","ja":"<ruby>情報<rt>じょうほう</rt></ruby>セキュリティリスク<ruby>対応<rt>たいおう</rt></ruby>","th":"การรับมือความเสี่ยงด้านความมั่นคงปลอดภัยสารสนเทศ"},{"key":"エ","ja":"<ruby>内部監査<rt>ないぶかんさ</rt></ruby>","th":"การตรวจสอบภายใน"}],"answer":"ア","explainJa":"ISMSでは，まず<ruby>適用<rt>てきよう</rt></ruby><ruby>範囲<rt>はんい</rt></ruby>を<ruby>決<rt>き</rt></ruby>めてから，リスクアセスメント，リスク<ruby>対応<rt>たいおう</rt></ruby>，<ruby>運用<rt>うんよう</rt></ruby>，<ruby>内部監査<rt>ないぶかんさ</rt></ruby>などの<ruby>順<rt>じゅん</rt></ruby>に<ruby>進<rt>すす</rt></ruby>めます。<ruby>範囲<rt>はんい</rt></ruby>が<ruby>決<rt>き</rt></ruby>まらないと，どの<ruby>情報資産<rt>じょうほうしさん</rt></ruby>のリスクを<ruby>評価<rt>ひょうか</rt></ruby>するか<ruby>決<rt>き</rt></ruby>められないので，アが<ruby>最初<rt>さいしょ</rt></ruby>です。","explainTh":"ใน ISMS ต้องกำหนดขอบเขตการใช้ก่อน แล้วจึงทำการประเมินความเสี่ยง การรับมือความเสี่ยง การปฏิบัติ และการตรวจสอบภายใน ตามลำดับ ถ้าไม่กำหนดขอบเขตก็ไม่รู้ว่าจะประเมินความเสี่ยงของทรัพย์สินใด จึงตอบ ア"},{"id":"Q3","meta":"Q3. 令和7年度 問83","pointJa":"ISMSのPDCAの各フェーズ","pointTh":"ขั้นตอน PDCA ใน ISMS","sceneId":4,"stemJa":"ISMSの<ruby>運用<rt>うんよう</rt></ruby>にPDCAモデルを<ruby>採用<rt>さいよう</rt></ruby>している<ruby>組織<rt>そしき</rt></ruby>において，サーバ<ruby>監視<rt>かんし</rt></ruby>に<ruby>関<rt>かん</rt></ruby>する<ruby>次<rt>つぎ</rt></ruby>の<ruby>作業<rt>さぎょう</rt></ruby>を<ruby>実施<rt>じっし</rt></ruby>する。<ruby>各<rt>かく</rt></ruby><ruby>作業<rt>さぎょう</rt></ruby>とPDCAモデルの<ruby>各<rt>かく</rt></ruby>フェーズの<ruby>組合<rt>くみあわ</rt></ruby>せとして，<ruby>適切<rt>てきせつ</rt></ruby>なものはどれか。","stemTh":"ในองค์กรที่ใช้โมเดล PDCA ในการดำเนินงาน ISMS จะทำงานต่อไปนี้เกี่ยวกับการเฝ้าระวังเซิร์ฟเวอร์ ข้อใดเป็นการจับคู่งานกับแต่ละเฟสของ PDCA ที่เหมาะสม","subitems":[{"ja":"(1) サーバ<ruby>監視<rt>かんし</rt></ruby>の<ruby>具体的<rt>ぐたいてき</rt></ruby>な<ruby>目的<rt>もくてき</rt></ruby><ruby>及<rt>およ</rt></ruby>び<ruby>手順<rt>てじゅん</rt></ruby>を<ruby>定<rt>さだ</rt></ruby>める。","th":"(1) กำหนดวัตถุประสงค์และขั้นตอนที่เป็นรูปธรรมของการเฝ้าระวังเซิร์ฟเวอร์"},{"ja":"(2) サーバ<ruby>監視<rt>かんし</rt></ruby>の<ruby>作業<rt>さぎょう</rt></ruby><ruby>内容<rt>ないよう</rt></ruby>を<ruby>第三者<rt>だいさんしゃ</rt></ruby>が<ruby>客観<rt>きゃっかん</rt></ruby><ruby>的<rt>てき</rt></ruby>に<ruby>評価<rt>ひょうか</rt></ruby>する。","th":"(2) บุคคลที่สามประเมินเนื้อหางานเฝ้าระวังเซิร์ฟเวอร์อย่างเป็นกลาง"},{"ja":"(3) <ruby>定<rt>さだ</rt></ruby>められている<ruby>手順<rt>てじゅん</rt></ruby>に<ruby>従<rt>したが</rt></ruby>ってサーバを<ruby>監視<rt>かんし</rt></ruby>する。","th":"(3) เฝ้าระวังเซิร์ฟเวอร์ตามขั้นตอนที่กำหนดไว้"},{"ja":"(4) <ruby>発見<rt>はっけん</rt></ruby>された<ruby>問題点<rt>もんだいてん</rt></ruby>の<ruby>是正処置<rt>ぜせいしょち</rt></ruby>として，サーバの<ruby>監視<rt>かんし</rt></ruby><ruby>方法<rt>ほうほう</rt></ruby>を<ruby>変更<rt>へんこう</rt></ruby>する。","th":"(4) เปลี่ยนวิธีเฝ้าระวังเซิร์ฟเวอร์เป็นการแก้ไขปัญหาที่พบ"}],"choices":[{"key":"ア","ja":"P: (1)　／　D: (2)　／　C: (3)　／　A: (4)","th":"P: (1) / D: (2) / C: (3) / A: (4)"},{"key":"イ","ja":"P: (1)　／　D: (2)　／　C: (4)　／　A: (3)","th":"P: (1) / D: (2) / C: (4) / A: (3)"},{"key":"ウ","ja":"P: (1)　／　D: (3)　／　C: (2)　／　A: (4)","th":"P: (1) / D: (3) / C: (2) / A: (4)"},{"key":"エ","ja":"P: (1)　／　D: (3)　／　C: (4)　／　A: (2)","th":"P: (1) / D: (3) / C: (4) / A: (2)"}],"answer":"ウ","explainJa":"(1)は<ruby>計画<rt>けいかく</rt></ruby>なのでP，(3)は<ruby>手順<rt>てじゅん</rt></ruby>どおりの<ruby>実施<rt>じっし</rt></ruby>なのでD，(2)は<ruby>第三者<rt>だいさんしゃ</rt></ruby>による<ruby>評価<rt>ひょうか</rt></ruby>なのでC，(4)は<ruby>是正処置<rt>ぜせいしょち</rt></ruby>なのでAです。よってウが<ruby>正解<rt>せいかい</rt></ruby>です。","explainTh":"(1) คือการวางแผน = P, (3) คือการลงมือตามขั้นตอน = D, (2) คือการประเมินโดยบุคคลที่สาม = C, (4) คือการแก้ไข = A ดังนั้นตอบ ウ"},{"id":"Q4","meta":"Q4. 令和7年度 問59","pointJa":"ISMS内部監査の特徴","pointTh":"ลักษณะของการตรวจสอบภายใน ISMS","sceneId":5,"stemJa":"ISMSにおける<ruby>内部監査<rt>ないぶかんさ</rt></ruby>に<ruby>関<rt>かん</rt></ruby>する<ruby>記述<rt>きじゅつ</rt></ruby>のうち，<ruby>適切<rt>てきせつ</rt></ruby>なものはどれか。","stemTh":"ข้อใดเป็นคำอธิบายที่เหมาะสมเกี่ยวกับการตรวจสอบภายในใน ISMS","choices":[{"key":"ア","ja":"JIS Q 27001の<ruby>要求事項<rt>ようきゅうじこう</rt></ruby><ruby>及<rt>およ</rt></ruby>び<ruby>組織<rt>そしき</rt></ruby><ruby>自体<rt>じたい</rt></ruby>が<ruby>規定<rt>きてい</rt></ruby>した<ruby>要求事項<rt>ようきゅうじこう</rt></ruby>によって<ruby>定<rt>さだ</rt></ruby>める<ruby>監査基準<rt>かんさきじゅん</rt></ruby>への<ruby>適合<rt>てきごう</rt></ruby><ruby>性<rt>せい</rt></ruby>だけでなく，ISMS<ruby>活動<rt>かつどう</rt></ruby>の<ruby>組織<rt>そしき</rt></ruby>に<ruby>対<rt>たい</rt></ruby>する<ruby>有効<rt>ゆうこう</rt></ruby><ruby>性<rt>せい</rt></ruby>も<ruby>判定<rt>はんてい</rt></ruby>する。","th":"ตัดสินไม่เพียงความสอดคล้องกับเกณฑ์การตรวจสอบที่กำหนดจากข้อกำหนดของ JIS Q 27001 และข้อกำหนดที่องค์กรกำหนดเอง แต่ยังตัดสินประสิทธิผลของกิจกรรม ISMS ต่อองค์กรด้วย"},{"key":"イ","ja":"JIS Q 27001の<ruby>要求事項<rt>ようきゅうじこう</rt></ruby>ではなく，<ruby>組織<rt>そしき</rt></ruby><ruby>自体<rt>じたい</rt></ruby>が<ruby>規定<rt>きてい</rt></ruby>した<ruby>要求事項<rt>ようきゅうじこう</rt></ruby>を<ruby>監査基準<rt>かんさきじゅん</rt></ruby>とする。","th":"ใช้ข้อกำหนดที่องค์กรกำหนดเองเป็นเกณฑ์การตรวจสอบ ไม่ใช้ข้อกำหนดของ JIS Q 27001"},{"key":"ウ","ja":"<ruby>内部監査<rt>ないぶかんさ</rt></ruby>の<ruby>実施<rt>じっし</rt></ruby>のためのプログラムを<ruby>確立<rt>かくりつ</rt></ruby>するときには，<ruby>前回<rt>ぜんかい</rt></ruby>の<ruby>内部監査<rt>ないぶかんさ</rt></ruby>の<ruby>結果<rt>けっか</rt></ruby>は<ruby>考慮<rt>こうりょ</rt></ruby>しない。","th":"เมื่อจัดทำโปรแกรมสำหรับการตรวจสอบภายใน จะไม่นำผลการตรวจสอบภายในครั้งก่อนมาพิจารณา"},{"key":"エ","ja":"<ruby>不<rt>ふ</rt></ruby><ruby>定期<rt>ていき</rt></ruby>かつ<ruby>抜<rt>ぬ</rt></ruby>き<ruby>打<rt>う</rt></ruby>ちでの<ruby>実施<rt>じっし</rt></ruby>を<ruby>原則<rt>げんそく</rt></ruby>とする。","th":"โดยหลักการ ดำเนินการแบบไม่เป็นรอบเวลาและแบบสุ่มโดยไม่แจ้งล่วงหน้า"}],"answer":"ア","explainJa":"ISMSの<ruby>内部監査<rt>ないぶかんさ</rt></ruby>では、JIS Q 27001と<ruby>組織<rt>そしき</rt></ruby><ruby>自身<rt>じしん</rt></ruby>が<ruby>定<rt>さだ</rt></ruby>めた<ruby>要求事項<rt>ようきゅうじこう</rt></ruby>への<ruby>適合<rt>てきごう</rt></ruby><ruby>性<rt>せい</rt></ruby>に<ruby>加<rt>くわ</rt></ruby>え、ISMS<ruby>活動<rt>かつどう</rt></ruby>が<ruby>組織<rt>そしき</rt></ruby>にとって<ruby>有効<rt>ゆうこう</rt></ruby>かどうかも<ruby>判定<rt>はんてい</rt></ruby>します。イは27001を<ruby>除<rt>のぞ</rt></ruby>いている<ruby>点<rt>てん</rt></ruby>、ウは<ruby>前回<rt>ぜんかい</rt></ruby>の<ruby>結果<rt>けっか</rt></ruby>を<ruby>考慮<rt>こうりょ</rt></ruby>しない<ruby>点<rt>てん</rt></ruby>、エは<ruby>不<rt>ふ</rt></ruby><ruby>定期<rt>ていき</rt></ruby>の<ruby>抜<rt>ぬ</rt></ruby>き<ruby>打<rt>う</rt></ruby>ちが<ruby>原則<rt>げんそく</rt></ruby>という<ruby>点<rt>てん</rt></ruby>が<ruby>誤<rt>あやま</rt></ruby>りです。","explainTh":"การตรวจสอบภายใน ISMS ตัดสินทั้งความสอดคล้องกับ JIS Q 27001 และข้อกำหนดที่องค์กรกำหนดเอง รวมถึงประสิทธิผลของกิจกรรม ISMS ต่อองค์กร ข้อ イ ผิดเพราะตัด 27001 ออก ข้อ ウ ผิดเพราะไม่นำผลครั้งก่อนมาพิจารณา และข้อ エ ผิดเพราะหลักการคือไม่ใช่การสุ่มแบบไม่เป็นรอบ"},{"id":"Q5","meta":"Q5. 令和6年度 問86","pointJa":"ISMSのPDCAのCheckでやること","pointTh":"สิ่งที่ทำในขั้น Check ของ PDCA ใน ISMS","sceneId":4,"stemJa":"PDCAモデルに<ruby>基<rt>もと</rt></ruby>づいてISMSを<ruby>運用<rt>うんよう</rt></ruby>している<ruby>組織<rt>そしき</rt></ruby>において，C（Check）で<ruby>実施<rt>じっし</rt></ruby>することの<ruby>例<rt>れい</rt></ruby>として，<ruby>適切<rt>てきせつ</rt></ruby>なものはどれか。","stemTh":"ในองค์กรที่ดำเนินงาน ISMS ตามแบบจำลอง PDCA ข้อใดเป็นตัวอย่างที่เหมาะสมของสิ่งที่ทำในขั้น C (Check)","choices":[{"key":"ア","ja":"<ruby>業務内容<rt>ぎょうむないよう</rt></ruby>の<ruby>監査結果<rt>かんさけっか</rt></ruby>に<ruby>基<rt>もと</rt></ruby>づいた<ruby>是正処置<rt>ぜせいしょち</rt></ruby>として，サーバの<ruby>監視<rt>かんし</rt></ruby><ruby>方法<rt>ほうほう</rt></ruby>を<ruby>変更<rt>へんこう</rt></ruby>する。","th":"เปลี่ยนวิธีเฝ้าระวังเซิร์ฟเวอร์เป็นมาตรการแก้ไขตามผลการตรวจสอบเนื้อหางาน"},{"key":"イ","ja":"<ruby>具体的<rt>ぐたいてき</rt></ruby>な<ruby>対策<rt>たいさく</rt></ruby>と<ruby>目標<rt>もくひょう</rt></ruby>を<ruby>決<rt>き</rt></ruby>めるために，サーバ<ruby>室<rt>しつ</rt></ruby><ruby>内<rt>ない</rt></ruby>の<ruby>情報資産<rt>じょうほうしさん</rt></ruby>を<ruby>洗<rt>あら</rt></ruby>い<ruby>出<rt>だ</rt></ruby>す。","th":"ระบุสินทรัพย์สารสนเทศในห้องเซิร์ฟเวอร์ เพื่อกำหนดมาตรการและเป้าหมายที่เป็นรูปธรรม"},{"key":"ウ","ja":"サーバ<ruby>管理者<rt>かんりしゃ</rt></ruby>の<ruby>業務内容<rt>ぎょうむないよう</rt></ruby>を<ruby>第三者<rt>だいさんしゃ</rt></ruby>が<ruby>客観<rt>きゃっかん</rt></ruby><ruby>的<rt>てき</rt></ruby>に<ruby>評価<rt>ひょうか</rt></ruby>する。","th":"บุคคลที่สามประเมินเนื้อหางานของผู้ดูแลเซิร์ฟเวอร์อย่างเป็นกลาง"},{"key":"エ","ja":"<ruby>定<rt>さだ</rt></ruby>められた<ruby>運用<rt>うんよう</rt></ruby><ruby>手順<rt>てじゅん</rt></ruby>に<ruby>従<rt>したが</rt></ruby>ってサーバの<ruby>動作<rt>どうさ</rt></ruby>を<ruby>監視<rt>かんし</rt></ruby>する。","th":"เฝ้าระวังการทำงานของเซิร์ฟเวอร์ตามขั้นตอนการปฏิบัติงานที่กำหนด"}],"answer":"ウ","explainJa":"Check（<ruby>点検<rt>てんけん</rt></ruby>・<ruby>評価<rt>ひょうか</rt></ruby>）では，<ruby>運用<rt>うんよう</rt></ruby>の<ruby>結果<rt>けっか</rt></ruby>を<ruby>第三者<rt>だいさんしゃ</rt></ruby>が<ruby>客観<rt>きゃっかん</rt></ruby><ruby>的<rt>てき</rt></ruby>に<ruby>評価<rt>ひょうか</rt></ruby>・<ruby>監査<rt>かんさ</rt></ruby>します。アは<ruby>改善<rt>かいぜん</rt></ruby>なのでAct，イは<ruby>計画<rt>けいかく</rt></ruby>なのでPlan，エは<ruby>運用<rt>うんよう</rt></ruby>なのでDoにあたります。","explainTh":"ขั้น Check (ตรวจสอบ ประเมิน) คือการให้บุคคลที่สามประเมินหรือตรวจสอบผลการดำเนินงานอย่างเป็นกลาง ข้อ ア คือการปรับปรุง (Act) ข้อ イ คือการวางแผน (Plan) และข้อ エ คือการดำเนินงาน (Do)"},{"id":"Q6","meta":"Q6. 令和5年度 問79","pointJa":"ISMSのPDCAで点検にあたる段階","pointTh":"ขั้นตรวจสอบใน PDCA ของ ISMS","sceneId":4,"stemJa":"PDCAモデルに<ruby>基<rt>もと</rt></ruby>づいてISMSを<ruby>運用<rt>うんよう</rt></ruby>している<ruby>組織<rt>そしき</rt></ruby>の<ruby>活動<rt>かつどう</rt></ruby>において，<ruby>次<rt>つぎ</rt></ruby>のような<ruby>調査<rt>ちょうさ</rt></ruby><ruby>報告<rt>ほうこく</rt></ruby>があった。この<ruby>調査<rt>ちょうさ</rt></ruby>はPDCAモデルのどのプロセスで<ruby>実施<rt>じっし</rt></ruby>されるか。","stemTh":"ในกิจกรรมขององค์กรที่ดำเนิน ISMS ตามโมเดล PDCA มีรายงานการสำรวจดังนี้ การสำรวจนี้ดำเนินการในกระบวนการใดของโมเดล PDCA","subitems":[{"ja":"<ruby>社外<rt>しゃがい</rt></ruby>からの<ruby>電子<rt>でんし</rt></ruby>メールの<ruby>受信<rt>じゅしん</rt></ruby>に<ruby>対<rt>たい</rt></ruby>しては，<ruby>情報<rt>じょうほう</rt></ruby>セキュリティポリシーに<ruby>従<rt>したが</rt></ruby>ってマルウェア<ruby>検知<rt>けんち</rt></ruby>システムを<ruby>導入<rt>どうにゅう</rt></ruby>し，<ruby>維持<rt>いじ</rt></ruby><ruby>運用<rt>うんよう</rt></ruby>されており，<ruby>日々<rt>ひび</rt></ruby><ruby>数十<rt>すうじゅう</rt></ruby><ruby>件<rt>けん</rt></ruby>のマルウェア<ruby>付<rt>つ</rt></ruby>き<ruby>電子<rt>でんし</rt></ruby>メールの<ruby>受信<rt>じゅしん</rt></ruby>を<ruby>検知<rt>けんち</rt></ruby>し，<ruby>破棄<rt>はき</rt></ruby>するという<ruby>効果<rt>こうか</rt></ruby>を<ruby>上<rt>あ</rt></ruby>げている。しかし，<ruby>社外<rt>しゃがい</rt></ruby>への<ruby>電子<rt>でんし</rt></ruby>メールの<ruby>送信<rt>そうしん</rt></ruby>に<ruby>関<rt>かん</rt></ruby>するセキュリティ<ruby>対策<rt>たいさく</rt></ruby>のための<ruby>規定<rt>きてい</rt></ruby>や<ruby>明確<rt>めいかく</rt></ruby>な<ruby>運用<rt>うんよう</rt></ruby><ruby>手順<rt>てじゅん</rt></ruby>がなく，<ruby>社外<rt>しゃがい</rt></ruby><ruby>秘<rt>ひ</rt></ruby>の<ruby>資料<rt>しりょう</rt></ruby>を<ruby>添付<rt>てんぷ</rt></ruby>した<ruby>電子<rt>でんし</rt></ruby>メールの<ruby>社外<rt>しゃがい</rt></ruby>への<ruby>誤<rt>ご</rt></ruby><ruby>送信<rt>そうしん</rt></ruby>などが<ruby>発生<rt>はっせい</rt></ruby>するリスクがある。","th":"สำหรับการรับอีเมลจากภายนอกบริษัท ได้นำระบบตรวจจับมัลแวร์มาใช้และดูแลตามนโยบายความปลอดภัยข้อมูล สามารถตรวจจับและทิ้งอีเมลที่แนบมัลแวร์ได้วันละหลายสิบฉบับ แต่ไม่มีกฎระเบียบหรือขั้นตอนปฏิบัติที่ชัดเจนสำหรับมาตรการความปลอดภัยของการส่งอีเมลออกนอกบริษัท จึงมีความเสี่ยงที่จะเกิดการส่งอีเมลที่แนบเอกสารความลับของบริษัทออกไปผิดคน เป็นต้น"}],"choices":[{"key":"ア","ja":"P","th":"P (Plan: วางแผน)"},{"key":"イ","ja":"D","th":"D (Do: ปฏิบัติ)"},{"key":"ウ","ja":"C","th":"C (Check: ตรวจสอบ)"},{"key":"エ","ja":"A","th":"A (Act: ปรับปรุง)"}],"answer":"ウ","explainJa":"<ruby>実施<rt>じっし</rt></ruby><ruby>済<rt>ず</rt></ruby>みの<ruby>対策<rt>たいさく</rt></ruby>の<ruby>効果<rt>こうか</rt></ruby>を<ruby>調<rt>しら</rt></ruby>べ，<ruby>問題点<rt>もんだいてん</rt></ruby>（<ruby>送信<rt>そうしん</rt></ruby><ruby>側<rt>がわ</rt></ruby>の<ruby>規定<rt>きてい</rt></ruby>がない）を<ruby>見<rt>み</rt></ruby>つける<ruby>活動<rt>かつどう</rt></ruby>は，<ruby>点検<rt>てんけん</rt></ruby>・<ruby>評価<rt>ひょうか</rt></ruby>を<ruby>行<rt>おこな</rt></ruby>うC（Check）です。Pは<ruby>計画<rt>けいかく</rt></ruby>，Dは<ruby>実施<rt>じっし</rt></ruby>，Aは<ruby>見<rt>み</rt></ruby>つけた<ruby>問題<rt>もんだい</rt></ruby>を<ruby>改善<rt>かいぜん</rt></ruby>する<ruby>段階<rt>だんかい</rt></ruby>です。","explainTh":"กิจกรรมที่สำรวจผลของมาตรการที่ทำแล้วและพบปัญหา (ไม่มีกฎสำหรับฝั่งส่งอีเมล) เป็นการตรวจสอบและประเมิน คือ C (Check) ส่วน P คือการวางแผน D คือการปฏิบัติ และ A คือขั้นตอนปรับปรุงปัญหาที่พบ"}];
+/* Every scene: draw(t) paints one moment. {漢字|かな} = furigana, *word* = highlight. L = labels [x,y,ja,th,colour,time] */
+const Sc=[];const S=o=>Sc.push(o);
+const nightBugs=(t,x0,n,dir,c)=>{for(let i=0;i<n;i++)bug(x0+dir*((t*9+i*13)%70),70-(i%2),t+i)};
+const flash=(t,a,b)=>pr(t,a,a+.4)*(1-pr(t,b-.4,b));
+
+/* ---------- 1 opening ---------- */
+S({ch:0,tj:'ISMSとPDCAサイクル',tt:'ISMS และวงจร PDCA',
+bj:'{深夜|しんや}2{時|じ}47{分|ふん}。{街|まち}は{眠|ねむ}っていても、データは{眠|ねむ}らない。{小|ちい}さなAIガーディアン「*ピコ*」の{物語|ものがたり}がはじまる。',
+bt:'เวลา 02:47 น. เมืองหลับไปแล้ว แต่ข้อมูลไม่เคยหลับ เรื่องราวของ AI ผู้พิทักษ์ตัวจิ๋วชื่อ *พิโกะ* กำลังจะเริ่มขึ้น',
+draw(t){stars(t,90,56);hills(56,14,2,.55);const q=(t*.35)%3;if(q<.5)for(let i=0;i<14;i++)D(150-q*120-i*-1.6,5+q*46-i*.6,WH,(1-i/14)*(1-q*2)*1.2);
+ C(163,14,7,G,.5);C(166,12,6.4,'19,19,17',1);
+ city(71,t,G,.8,3,16);R(77,53,38,18,'20,20,18');B(77,53,38,18,CY,.95);for(let y=56;y<70;y+=4)for(let x=80;x<113;x+=4)R(x,y,2,2,h(x,y+Math.floor(t*.7+h(x,y)*9))>.4?GO:G,h(x,y)>.3?.95:.45);Ln(84,52,84,42,CY,.9);C(84,41,1.3,RE,.5+.5*Math.sin(t*3));
+ ground(72);
+ const pts=textPts('ISMS',31);pts.forEach(([x,y,v],i)=>{const d=h(i,3)*.9,k=eo(pr(t,.3+d,1.7+d)),a=h(i,1)*TAU,r=70+h(i,2)*60;const X=96+x+Math.cos(a+(1-k)*3)*r*(1-k),Y=20+y+Math.sin(a+(1-k)*3)*r*(1-k)*.7;const sh=Math.exp(-Math.pow((x+60-((t*46)%240))/7,2));D(X,Y,sh>.3?WH:CY,v*(.62+.38*k)*(.8+sh))});
+ pico(103,53,t,t%7>5?'sleep':'idle')}});
+
+/* ---------- 2 treasure ---------- */
+S({ch:1,tj:'{会社|かいしゃ}には「{宝物|たからもの}」がある ＝ *{情報資産|じょうほうしさん}*',tt:'บริษัทมี "สมบัติ" อยู่ = *ทรัพย์สินสารสนเทศ*',
+bj:'お{客|きゃく}さまの{名簿|めいぼ}、{設計図|せっけいず}、パスワード、お{金|かね}の{記録|きろく}。ぬすまれたら{会社|かいしゃ}が{止|と}まる、{大切|たいせつ}な{情報|じょうほう}のことだよ。',
+bt:'รายชื่อลูกค้า แบบแปลน รหัสผ่าน บันทึกการเงิน คือข้อมูลสำคัญที่ถ้าถูกขโมยไป บริษัทอาจหยุดทั้งบริษัท',
+L:[[62,32,'お{客|きゃく}さま{名簿|めいぼ}','รายชื่อลูกค้า',GO,1],[130,32,'{設計図|せっけいず}','แบบแปลน',GO,1.5],[62,62,'パスワード','รหัสผ่าน',GO,2],[130,62,'お{金|かね}の{記録|きろく}','บันทึกการเงิน',GO,2.5]],
+draw(t){ground(71);for(let i=0;i<3;i++){rack(2+i*14,70,48-i*7,t+i);rack(177-i*14,70,48-i*7,t+i+4)}
+ const y=34+Math.sin(t*1.3)*1.2;for(let i=0;i<16;i++){const a=i/16*TAU+t*.12;Ln(96+Math.cos(a)*17,y+Math.sin(a)*15,96+Math.cos(a)*(23+3*Math.sin(t*2+i)),y+Math.sin(a)*(20+3*Math.sin(t*2+i)),GO,.3)}
+ orb(96,y,9*bk(pr(t,0,.8)),t);[['person',62,18],['plan',130,18],['key',62,48],['yen',130,48]].forEach(([n,X,Y],i)=>{const k=bk(pr(t,.7+i*.5,1.3+i*.5));if(k<=0)return;const yy=Y+Math.sin(t*1.7+i*2)*1.2;for(let j=0;j<8;j++){const u=(j/8+t*.25)%1;D(lerp(96,X,u),lerp(y,yy,u),GO,.7*k*Math.sin(u*Math.PI))}I(n,lerp(96,X,k),lerp(y,yy,k),GO,k,k>.6?2:1)});
+ pico(96,71,t,'happy')}});
+
+/* ---------- 3 NULL ---------- */
+S({ch:1,tj:'その{宝物|たからもの}を、だれかが{見|み}ている。',tt:'และมีใครบางคนกำลังจ้องสมบัตินั้นอยู่',
+bj:'ハッカー「*NULL*」。{悪|わる}いソフト＝*マルウェア*を{毎日|まいにち}{生|う}み{出|だ}す。「{悪|わる}いことが{起|お}こるかもしれない」、これを *リスク* と{呼|よ}ぶ。',
+bt:'แฮกเกอร์ชื่อ *NULL* สร้างซอฟต์แวร์อันตราย (*มัลแวร์*) ขึ้นมาทุกวัน "อาจมีเรื่องร้ายเกิดขึ้น" สิ่งนี้เรียกว่า *ความเสี่ยง (リスク)*',
+draw(t){rain(t,RE,.36,64,26);const k=eo(pr(t,0,1.6)),z=1+t*.004;
+ const p=[[96,2],[118,9],[127,27],[125,44],[152,58],[166,72],[26,72],[40,58],[67,44],[65,27],[74,9]].map(([x,y])=>[96+(x-96)*z,lerp(74,y,k)]);P(p,'24,18,18',1);P(p,RE,.13);path([[...p,p[0]]],k,RE,.62,1.5);
+ const f=[[96,12],[109,17],[114,30],[108,43],[96,48],[84,43],[78,30],[83,17]].map(([x,y])=>[x,lerp(74,y,k)]);P(f,'10,8,8',1);path([[...f,f[0]]],1,RE,.3);
+ const e=pr(t,1.3,1.7)*((t%4.3)<.12?.1:1),lk=Math.sin(t*.7)*2.5;P([[83+lk,26],[93+lk,31],[92+lk,34],[85+lk,32]],RE,e);P([[109+lk,26],[99+lk,31],[100+lk,34],[107+lk,32]],RE,e);
+ for(let i=0;i<9;i++){const u=(t*.5+i/9)%1;D(96+(h(i,2)-.5)*24,62-u*18,CY,(1-u)*.8)}
+ R(72,58,48,13,'20,20,18');B(72,58,48,13,G,.8);for(let i=0;i<4;i++)R(75,61+i*2.4,6+h(i,Math.floor(t*4))*34,1,i%2?RE:CY,.8);ground(71);
+ if(t>1.8)for(let i=0;i<7;i++){const u=((t-1.8)*8+i*14)%98;bug(70-u,71,t+i,{a:pr(u,0,6)});bug(122+u,71,t+i+.4,{a:pr(u,0,6)})}}});
+
+/* ---------- 4 alone it fails ---------- */
+S({ch:1,tj:'*{気合|きあ}いだけでは、{守|まも}れない。*',tt:'*แค่ใจสู้อย่างเดียว ปกป้องไม่ไหว*',
+bj:'{右|みぎ}を{守|まも}れば{左|ひだり}から、{前|まえ}を{守|まも}れば{上|うえ}から。ひとりでは{無理|むり}。*みんなで{動|うご}かす「しくみ」*で、リスクを{管理|かんり}する（＝*リスクマネジメント*）しかない。',
+bt:'กันทางขวา มันก็มาทางซ้าย กันข้างหน้า มันก็มาจากข้างบน คนเดียวทำไม่ไหว ต้องมี *"ระบบ" ที่ทุกคนช่วยกันทำ* เพื่อบริหารความเสี่ยง (*リスクマネジメント*)',
+draw(t){const u=t%8,hit=u>5?Math.exp(-(u-5)*1.6):0;g.save();g.translate(Math.sin(u*60)*2.4*hit,0);stars(t,40,50);haze(t,.6);hills(62,16,4,.5);city(71,t,G,.6,8,14);ground(71);
+ const bad=u>5&&u<7.7;orb(96,46,8,t,bad?RE:GO);B(86,62,21,9,G,.7);R(88,64,17,5,G,.3);
+ let x,m='brave';if(u<2.2)x=lerp(80,64,eo(pr(u,0,.6)));else if(u<5)x=lerp(64,128,eio(pr(u,2.2,3)));else{x=lerp(128,112,eo(pr(u,5.3,6)));m=u<5.3?'scared':'sad'}
+ const fly=(a,b,sx,sy,ex,ey,i)=>{const k=pr(u,a,b);if(k>0&&k<1)bug(lerp(sx,ex,k),lerp(sy,ey,k),t+i)};
+ [0,.7,1.4].forEach((d,i)=>{fly(d,d+.8,0,70,56,70,i);const q=u-d-.8;if(q>0&&q<.7)bug(56-q*50,70-Math.sin(q/.7*3.1)*22,t,{a:1-q/.7});ringpulse(57,62,q,CY,10,.6)});
+ [2.7,3.4,4.1].forEach((d,i)=>{fly(d,d+.8,192,70,137,70,i);const q=u-d-.8;if(q>0&&q<.7)bug(137+q*50,70-Math.sin(q/.7*3.1)*22,t,{a:1-q/.7});ringpulse(136,62,q,CY,10,.6)});
+ fly(4,5,84,-4,95,42,9);fly(4.4,5.3,120,-4,99,42,3);burst(96,46,u-5,RE,90,60);burst(96,46,u-5.15,GO,50,40,4);
+ const d=x<96?-1:1;pico(x,71,t,m,{walk:(u>2.2&&u<3)||(u>5.3&&u<6)});if(u<5)shield(x+d*9,62,5,CY,1,.35);g.restore()}});
+
+/* ---------- 5 ISMS ---------- */
+S({ch:1,tj:'その「しくみ」の{名前|なまえ}が *ISMS*',tt:'ชื่อของ "ระบบ" นั้นคือ *ISMS*',
+bj:'{情報|じょうほう}セキュリティマネジメントシステム。{情報資産|じょうほうしさん}を*{洗|あら}い{出|だ}し*、リスクを*{特定|とくてい}・{分析|ぶんせき}・{評価|ひょうか}*して*{管理|かんり}*し{続|つづ}ける{枠組|わくぐ}み。',
+bt:'ระบบบริหารความมั่นคงปลอดภัยสารสนเทศ คือกรอบการทำงานที่ *สำรวจทรัพย์สินข้อมูล* แล้ว *ระบุ วิเคราะห์ ประเมิน* ความเสี่ยง และ *บริหารจัดการ* อย่างต่อเนื่อง',
+L:[[24,14,'{洗|あら}い{出|だ}す','สำรวจว่ามีอะไร',GO,.6],[60,14,'{特定|とくてい}','ระบุความเสี่ยง',RE,4],[96,14,'{分析|ぶんせき}','วิเคราะห์ขนาด',OR,6.2],[132,14,'{評価|ひょうか}','ประเมินลำดับ',cC,8.6],[168,14,'{管理|かんり}','จัดการป้องกัน',CY,10.8]],
+draw(t){ground(71);const xs=[24,60,96,132,168],ic=['server','pc','phone','file','usb'],risk=[.9,.45,.7,1,.3];const rank=[2,4,3,1,5];
+ const sx=pr(t,.8,3.6)*210-8;[[.6,GO],[4,RE],[6.2,OR],[8.6,cC],[10.8,CY]].forEach(([a,c],i)=>{const k=pr(t,a,a+.5);R(xs[i]-14*k,20,28*k,1,c,.9);if(i<4){const z=pr(t,[3.4,5.6,8,10.2][i],[4,6.2,8.6,10.8][i]);for(let j=0;j<8;j++)if(j/8<z)D(xs[i]+15+j,20,WH,.5)}});
+ if(sx<200){for(let y=22;y<71;y++){D(sx,y,WH,.9);for(let j=1;j<14;j++)D(sx-j,y,GO,.32*(1-j/14))}}
+ xs.forEach((x,i)=>{const seen=pr(sx,x-4,x+8),bob=Math.sin(t*1.8+i)*.6;for(let j=-10;j<=10;j++)D(x+j,61,G,.55);R(x-7,63,15,8,G,.22);
+  I(ic[i],x,51+bob,seen>0?GO:G,seen>0?.95:.16,1);const r=pr(t,4.2+i*.22,4.6+i*.22);if(r>0&&t<11.2+i*.2)I('bang',x+9,44-bk(r)*2,RE,r*(.7+.3*Math.sin(t*6)));
+  const b=eo(pr(t,6.4+i*.2,7.4+i*.2));if(b>0){const hh=risk[i]*15*b;for(let y=0;y<15;y++)R(x-10,41-y,3,1,y<hh?(risk[i]>.65?RE:OR):G,y<hh?.9:.13)}
+  const n=bk(pr(t,8.8+rank[i]*.25,9.2+rank[i]*.25));if(n>0)T(String(rank[i]),x+1,31,12*n,cC,1);
+  const s=bk(pr(t,11+rank[i]*.25,11.5+rank[i]*.25));if(s>0){shield(x,50,11*s,CY,.95,.13);ringpulse(x,50,t-11.2-rank[i]*.25,CY,18,.9)}});
+ pico(cl(sx,10,182)*(1-pr(t,3.8,5))+78*pr(t,3.8,5),71,t,t>12?'happy':'brave',{walk:t>.8&&t<5})}});
+
+/* ---------- 6 CIA ---------- */
+S({ch:1,tj:'{守|まも}るのは3つ。*バランス*が{命|いのち}！',tt:'สิ่งที่ต้องรักษามี 3 ด้าน และ *ความสมดุล* คือหัวใจ!',
+bj:'コイン（お{金|かね}と{人|ひと}）には{限|かぎ}りがある。1つに{使|つか}いすぎると{傾|かたむ}く。*{費用対効果|ひようたいこうか}*（コスパ）を{考|かんが}えて3つをバランスよく{保|たも}つ。',
+bt:'เหรียญ (เงินและคน) มีจำกัด ทุ่มให้ด้านเดียวมากไปก็จะเอียง จึงต้องคิดถึง *ความคุ้มค่า* แล้วรักษาทั้ง 3 ด้านให้สมดุล',
+L:[[60,69,'*{機密性|きみつせい}* C','รักษาความลับ',CY,.8],[132,69,'*{可用性|かようせい}* A','พร้อมใช้เสมอ',GO,1.6],[96,69,'*{完全性|かんぜんせい}* I','ถูกต้อง ไม่ถูกแก้',cD,1.2]],
+draw(t){stars(t,60,56);for(let i=0;i<W;i++){D(i,60,G,1);D(i,61,G,.8);D(i,62,G,.4)}const u=t%12;let a=5,b=5,c=5;const k=eio(pr(u,2,3.5))*(1-eio(pr(u,7,8.5)));a=5+4*k;b=5-1*k;c=5-3*k;const hs=[a,b,c],X=[64,96,128],cs=[CY,cD,GO],ic=['lock','check','bolt'];
+ X.forEach((x,i)=>{const n=hs[i];for(let j=0;j<Math.ceil(n);j++){const f=Math.min(1,n-j);const y=58-j*4;R(x-6,y-2,13,3,cs[i],.62*f);R(x-4,y-1,9,1,cs[i],.95*f)}I(ic[i],x,51-n*4+1,cs[i],1)});
+ const yl=50-a*4-3,yr=50-c*4-3,sl=(yr-yl)/64;const line=x=>yl+(x-64)*sl-2;for(let x=54;x<=138;x++){D(x,line(x),WH,.95);D(x,line(x)+1,G,.6)}
+ const roll=(u>2.6&&u<8.6)?Math.sin(pr(u,2.6,8.6)*Math.PI)*34:0,ox=96+roll,oy=line(ox)-8;orb(ox,oy,6,t,roll>20?RE:GO);if(roll>20)I('bang',ox+13,oy-4,RE,.6+.4*Math.sin(t*9));
+ // coins move from one pillar to another
+ if((u>2&&u<3.5)||(u>7&&u<8.5))for(let i=0;i<5;i++){const q=(pr(u,u<5?2:7,u<5?3.5:8.5)*1.6-i*.12);if(q>0&&q<1){const v=u<5?1-q:q;C(lerp(64,128,v),56-Math.sin(q*Math.PI)*8,1.4,GO,1)}}
+ pico(158,60,t,roll>14?'scared':'happy');I('check',158,40,cD,k<.05?1:0,1)}});
+
+/* ---------- 7 shadow IT ---------- */
+S({ch:1,tj:'{裏口|うらぐち}は、*{自分|じぶん}たちのスマホ*だった',tt:'ประตูหลังที่เปิดอยู่ คือ *มือถือของพวกเราเอง*',
+bj:'{許可|きょか}なしで{私物|しぶつ}スマホを{仕事|しごと}に{使|つか}う＝*シャドーIT*（{危険|きけん}！）。{許可|きょか}をもらって{使|つか}う＝*BYOD*。ちがいは「{許可|きょか}」だけ。',
+bt:'ใช้มือถือส่วนตัวทำงานโดยไม่ขออนุญาต = *Shadow IT* (อันตราย!) ถ้าได้รับอนุญาตแล้ว = *BYOD* ต่างกันแค่คำเดียวคือ "อนุญาต"',
+L:[[46,13,'シャドーIT　{無許可|むきょか} ✕','ไม่ได้รับอนุญาต',RE,.5],[143,13,'BYOD　{許可|きょか}あり ○','ได้รับอนุญาต',CY,1]],
+draw(t){for(let y=0;y<78;y+=2)D(96,y,WH,.6);ground(71);const u=t%7;
+ // left: dark, wall with a hole
+ rain(t,RE,.16,60,20);R(96,0,96,71,'0,0,0',.75);const w=62;for(let y=22;y<71;y++)for(let x=w;x<w+8;x++)if(!(y>55))D(x,y,G,(((x+(y>>1)%2*2)%4===0)||y%2===0)?.35:.85);
+ orb(84,40,4,t,u>4?RE:GO);const px1=lerp(20,80,eio(pr(u,.3,3)));per(px1,71,t,{...ST[0],s:.72,walk:u>.3&&u<3,arm:'fwd',m:u>3.2?'scared':'happy'});I('phone',px1+10,60,RE,.7+.3*Math.sin(t*8));
+ if(u>3.2)for(let i=0;i<46;i++){const q=(u-3.2)*.8-i*.03;if(q>0&&q<1){D(lerp(84,16,q)+Math.sin(i+q*6)*2,lerp(42,34,q)-Math.sin(q*3.1)*16*h(i,1),GO,1)}}
+ const e=pr(u,2.6,3.2);P([[8,31],[15,34],[14,36],[9,35]],RE,e);P([[26,31],[19,34],[20,36],[25,35]],RE,e);O(17,34,13+Math.sin(t*2),RE,.4*e);
+ // right: gate and stamp
+ const gx=142;B(gx-9,28,20,43,CY,.8);B(gx-7,30,16,41,CY,.35);for(let y=32;y<71;y+=2){const op=pr(u,2.7,3.2);if(op<1)R(gx-6,y,14*(1-op),1,CY,.6)}
+ C(gx+1,22,3,u>2.4?cD:RE,.9);orb(178,40,4,t,GO);const p2=lerp(104,125,eio(pr(u,.3,1.4)))+lerp(0,42,eio(pr(u,3.2,5)));per(p2,71,t,{...ST[1],i:1,s:.72,walk:u>.3&&u<1.4||u>3.2&&u<5,arm:'fwd',m:'happy'});const ok=u>2.2;I('phone',p2+10,58,ok?CY:G,1);
+ if(ok){shield(p2+10,57,7,CY,1,.1);ringpulse(p2+10,57,u-2.2,CY,18,.8)}if(u>1.5&&u<2.7){const q=u<2.1?ei(pr(u,1.5,2.1)):1-eo(pr(u,2.2,2.7));R(p2+6,18+q*30,9,3,GO,1);R(p2+9,12+q*30,3,6,GO,.8)}
+ pico(114-6,71,t,'happy');if(ok)I('check',114-6,48,cD,pr(u,2.2,2.5))}});
+
+/* ---------- 8 impostors ---------- */
+S({ch:1,tj:'「{私|わたし}がISMSです」…{本物|ほんもの}はだれだ？',tt:'"ฉันนี่แหละ ISMS" ... ตัวจริงคือใครกันแน่?',
+bj:'{試験|しけん}のひっかけに{注意|ちゅうい}！{似|に}た{名前|なまえ}の3{人|にん}は{目的|もくてき}がちがう。ISMSの{合言葉|あいことば}は*「{情報資産|じょうほうしさん}＋リスク」*。',
+bt:'ระวังตัวหลอกในข้อสอบ! อีก 3 ตัวชื่อคล้ายกันแต่จุดประสงค์ต่างกัน รหัสลับของ ISMS คือ *"ทรัพย์สินข้อมูล + ความเสี่ยง"*',
+L:[[26,64,'*BPR*＝{業務|ぎょうむ}の{改善|かいぜん}','ปรับกระบวนการธุรกิจ',WH,2],[73,64,'*ITSMS*＝ITサービス{品質|ひんしつ}','คุณภาพบริการ IT',WH,3.6],[120,64,'*CMMI*＝{開発|かいはつ}の{成熟度|せいじゅくど}','ความสมบูรณ์ของการพัฒนา',WH,5.2],[167,64,'*ISMS*＝{情報資産|じょうほうしさん}＋リスク','ทรัพย์สินข้อมูล + ความเสี่ยง',CY,6.8]],
+draw(t){for(let y=0;y<56;y+=3)for(let x=(y%2)*3;x<W;x+=6)D(x,y,G,.2);const X=[26,73,120,167],ic=['gear','star','stairs','shield'];let act=t<1.4?-1:Math.min(3,Math.floor((t-1.4)/1.6));X.forEach((x,i)=>{const on=t>1.4+i*1.6,real=i===3,c=real?CY:G;
+  const sp=(act===i?.26:.12);P([[x-3,0],[x+3,0],[x+17,56],[x-17,56]],act===i?WH:(real&&on?CY:G),sp);for(let j=-16;j<=16;j++){D(x+j,56,c,.8);D(x+j,57,c,.4)}
+  const fall=!real&&on?eo(pr(t,1.8+i*1.6,2.4+i*1.6)):0;const by=Math.sin(t*2+i)*.5;
+  P([[x-10,55],[x-7,36],[x+8,36],[x+11,55]],real&&on?CY:G,.3);path([[[x-10,55],[x-7,36],[x+8,36],[x+11,55]]],1,c,.8);C(x,28+by,8,'22,22,20',1);O(x,28+by,8,c,.9);I(ic[i],x,46,real&&on?CY:on?OR:c,on?1:.35);
+  // the mask with the shield mark drops
+  const my=28+by+fall*24,ma=1-fall;if(!real||!on){C(x,my,7,CY,.34*ma);I('shield',x,my,CY,ma)}
+  if(on){if(real){I('shield',x,28,WH,1);O(x,28,11+Math.sin(t*3),GO,.8);for(let j=0;j<14;j++){const a=j/14*TAU+t*.5;D(x+Math.cos(a)*(15+2*Math.sin(t*3+j)),28+Math.sin(a)*(15+2*Math.sin(t*3+j)),GO,.9)}}else{const k=pr(t,2+i*1.6,2.3+i*1.6);I('x',x,28,RE,k,2)}}});
+ if(act>=0&&act<4){const q=((t-1.4)%1.6)/1.6;if(t<7.9)R(X[act]-15+q*30,6,1,50,CY,.9)}burst(167,28,t-6.6,GO,60,30)}});
+
+/* ---------- 9 malware evolves ---------- */
+S({ch:2,tj:'{壁|かべ}を{作|つく}った。{安心|あんしん}した。…*{敵|てき}は{進化|しんか}した。*',tt:'สร้างกำแพงแล้ว วางใจแล้ว ... แต่ *ศัตรูวิวัฒนาการ*',
+bj:'{新|あたら}しいマルウェアは、どんどん{出|で}てくる。だから{守|まも}りは*1{回|かい}{作|つく}って{終|お}わりではない*。ずっと{改善|かいぜん}し{続|つづ}ける「{回転|かいてん}」がいる。',
+bt:'มัลแวร์ตัวใหม่เกิดขึ้นตลอดเวลา การป้องกันจึง *ไม่ใช่สร้างครั้งเดียวแล้วจบ* แต่ต้องมี "การหมุนวน" ที่ปรับปรุงไปเรื่อยๆ',
+draw(t){const u=t%11,br=u-6.4;g.save();if(br>0)g.translate(Math.sin(u*55)*3*Math.exp(-br*2),0);stars(t,40,50);haze(t,.7);hills(60,18,1,.6);ground(71);
+ R(112,24,14,47,'19,19,17',br>0?0:1);for(let y=24;y<71;y++)for(let x=112;x<126;x++){const brick=((x+((y>>2)%2)*3)%6===0)||y%4===0;let X=x,Y=y,a=brick?.3:.95;if(br>0){const d=Math.hypot(x-112,y-56),q=br-d*.012;if(q>0){X+=(h(x,y)*46)*q;Y+=-h(y,x)*26*q+38*q*q;a*=1-q*.5}}if(Y<74)D(X,Y,G,a)}
+ orb(170,42,6,t,br>1?RE:GO);
+ for(let i=0;i<3;i++){const s=i*.9,k=pr(u,s,s+1.1);if(k<=0)continue;if(k<1)bug(lerp(0,107,k),71,t+i);else{const q=u-s-1.1;if(q<.8)bug(107-q*60,71-Math.sin(q/.8*3.14)*26,t,{a:1-q/.8});ringpulse(111,65,q,WH,9,.5)}}
+ // evolution
+ const ev=pr(u,3.4,5);if(u>3.2){const x=u<5.5?36:lerp(36,107,ei(pr(u,5.5,6.4)))+Math.max(0,br)*16,sz=lerp(.7,2.1,ev);if(u<5.2)for(let i=0;i<40;i++){const q=(ev*1.3+h(i,4))%1,a=h(i,5)*TAU;D(36+Math.cos(a)*34*(1-q),58+Math.sin(a)*28*(1-q),'155,92,255',q)}
+  if(ev>0&&ev<1)O(36,60,10+Math.sin(t*20)*2,'155,92,255',.9);bug(x,71,t,{big:ev>.5,s:ev>.5?sz*.72:sz})}
+ {const fl=eio(pr(u,7,9.2));pico(146+fl*62,71,t,u<4.2?'happy':'scared',{walk:fl>0&&fl<1})}if(u>4.2&&u<6.6)I('bang',146,46,RE,1);g.restore()}});
+
+/* ---------- 10 the wheel ---------- */
+const WC=[[cP,'P'],[cD,'D'],[cC,'C'],[cA,'A']];
+function wheel(x,y,r,rot,al=1,hot=-1,ts=11){WC.forEach(([c,s],i)=>{const a=rot+i*TAU/4,on=hot<0||hot===i?1:.35;O(x,y,r,c,.95*al*on,3.4,a-.74,a+.6);O(x,y,r-4,c,.4*al*on,1,a-.62,a+.62);const b=a+.78;P([[x+Math.cos(b+.12)*r,y+Math.sin(b+.12)*r],[x+Math.cos(b-.2)*(r+4.5),y+Math.sin(b-.2)*(r+4.5)],[x+Math.cos(b-.2)*(r-4.5),y+Math.sin(b-.2)*(r-4.5)]],c,al*on);const R2=r+ts*.95;C(x+Math.cos(a)*R2,y+Math.sin(a)*R2,ts*.62,'19,19,17',.8);T(s,x+Math.cos(a)*R2+.5,y+Math.sin(a)*R2+.5,ts,c,al*on)})}
+S({ch:2,tj:'{回|まわ}せ！ *PDCAサイクル*',tt:'หมุนเลย! *วงจร PDCA*',
+bj:'*P*lan（{計画|けいかく}）→ *D*o（{実行|じっこう}）→ *C*heck（{点検|てんけん}）→ *A*ct（{処置|しょち}）→ またPへ。1{周|しゅう}するたびに、{守|まも}りは1{段|だん}{強|つよ}くなる（{継続的|けいぞくてき}{改善|かいぜん}）。',
+bt:'*P*lan (วางแผน) → *D*o (ลงมือทำ) → *C*heck (ตรวจสอบ) → *A*ct (แก้ไขปรับปรุง) → กลับไป P อีกครั้ง ทุกครั้งที่ครบรอบ การป้องกันแข็งแกร่งขึ้น 1 ขั้น',
+draw(t){stars(t,60,60);haze(t,.6);const sp=t*16,m=.2;for(let x=0;x<W;x++){const wx0=x+sp,step=Math.floor(wx0/22)*22,yy=70-(x-96)*m;const ys=70-((step+11-sp)-96)*m;for(let y=Math.round(ys);y<80;y++)D(x,y,G,y<ys+1.5?1:(wav(wx0*2,y*.3)>.3?.7:.42))}
+ for(let i=0;i<4;i++){const x=68-i*12+Math.sin(t*1.7+i)*3;bug(x,69-(x-96)*m-1,t+i,{a:pr(x,24,34)})}
+ const r=17,cy=70-9-r-7+Math.sin(t*7.2)*.5;wheel(100,cy-2,r,t*1.05-1.57,1,-1,10);pico(100,cy+13,t,'brave',{walk:1,s:.85});
+ const lv=1+Math.floor(t/3),q=t%3;T('Lv.'+lv,166,34,13*(q<.4&&t>3?1+.4*(1-q/.4):1),GO,1);ringpulse(100,cy,t>3?q:9,GO,44,1.1);
+ for(let i=0;i<Math.min(6,lv);i++)shield(145+i*8.4,18,3.2,CY,.95,.4)}});
+
+/* ---------- 11-14 P D C A ---------- */
+const big=(s,c,t,x=26)=>{const k=bk(pr(t,0,.7));T(s,x,28,38*k,c,.9);ringpulse(x,28,t-.3,c,34,1.2)};
+const mini=(i,t)=>wheel(172,24,7,-1.57-i*TAU/4+Math.sin(t)*.05,1,i,6.5);
+S({ch:2,c:cP,tj:'*P*lan（{計画|けいかく}）＝ ISMSの*{確立|かくりつ}*',tt:'*P* วางแผน = *จัดตั้ง* ISMS',
+bj:'まだ{何|なに}も{建|た}てない。*{方針|ほうしん}*を{決|き}め、リスクを{評価|ひょうか}し、*{対策|たいさく}を{選|えら}ぶ*。{城|しろ}の「{設計図|せっけいず}」を{描|えが}く{時間|じかん}。',
+bt:'ยังไม่สร้างอะไรเลย เป็นเวลาวาด "พิมพ์เขียว" ของปราสาท คือกำหนด *นโยบาย* ประเมินความเสี่ยง และ *เลือกมาตรการ*',
+L:[[168,46,'① {方針|ほうしん}を{決|き}める','กำหนดนโยบาย',cP,2],[168,57,'② リスクを{評価|ひょうか}','ประเมินความเสี่ยง',cP,4],[168,68,'③ {対策|たいさく}を{選|えら}ぶ','เลือกมาตรการ',cP,6]],
+draw(t){for(let x=48;x<144;x+=4)for(let y=8;y<74;y++)if(y%2===0)D(x,y,cP,.36);for(let y=10;y<74;y+=4)for(let x=48;x<144;x+=2)D(x,y,cP,.36);B(46,7,99,67,cP,.6);
+ const k=pr(t,.8,7);const tip=path(CAS,eio(k),cP,1,1.5);if(k<1){C(tip[0],tip[1],2.4,WH,1);for(let i=0;i<6;i++)D(tip[0]+(h(i,Math.floor(t*12))-.5)*9,tip[1]+h(i,Math.floor(t*12)+3)*7,WH,.8)}else{const q=(t*30)%90;for(let x=62;x<131;x++)D(x,16+(x*1.7+q*2)%54,cP,.5);}
+ if(k>=1)path(CAS,1,WH,.35+.25*Math.sin(t*3),1);big('P',cP,t);mini(0,t);pico(26,72,t,k<1?'brave':'happy',{look:1})}});
+S({ch:2,c:cD,tj:'*D*o（{実行|じっこう}）＝ {導入|どうにゅう}および*{運用|うんよう}*',tt:'*D* ลงมือทำ = *นำมาใช้และดำเนินงาน*',
+bj:'{設計図|せっけいず}どおりに{建|た}てて、{実際|じっさい}に{動|うご}かす。{道具|どうぐ}だけでは{足|た}りない。*{社員|しゃいん}への{教育|きょういく}*もDoの{仕事|しごと}。',
+bt:'สร้างตามพิมพ์เขียวแล้วใช้งานจริง มีแค่เครื่องมือยังไม่พอ *การอบรมพนักงาน* ก็เป็นงานของ Do เช่นกัน',
+L:[[168,44,'{対策|たいさく}を{動|うご}かす','ใช้มาตรการจริง',cD,3],[168,53,'{社員|しゃいん}に{教育|きょういく}','อบรมพนักงาน',cD,5]],
+draw(t){stars(t,30,34);haze(t,.45);hills(64,16,5,.55);R(62,38,69,33,'19,19,17',pr(t,2,4));ground(71);const k=pr(t,.5,5);path(CAS,1,cP,.3*(1-k),1);castle(k*1.05,t,cD);if(k>=1){path(CAS,1,cD,.95,1.2);[[70,54],[122,54],[96,34]].forEach(([x,y],i)=>{const o=pr(t,5+i*.3,5.4+i*.3);R(x-1,y,3,5,GO,o);O(x,y+2,5+Math.sin(t*2+i),GO,.35*o)});for(const x of [70,122]){Ln(x,33,x,24,WH,.8);for(let i=0;i<9;i++)for(let j=0;j<4;j++)D(x+1+i,24+j+Math.sin(t*5-i*.7)*1.1,cD,.9)}}
+ big('D',cD,t);mini(1,t);pico(26,72,t,k>=1?'happy':'brave',{walk:k<1});for(let i=0;i<3;i++){const j=t>5?Math.abs(Math.sin(t*4+i*.6))*2:0;per(150+i*12,72-j,t,{...ST[i],i,s:.56,m:'happy',arm:t>5?'both':0,a:pr(t,4.4+i*.2,4.8+i*.2)})}}});
+S({ch:2,c:cC,tj:'*C*heck（{点検|てんけん}）＝ {監視|かんし}および*レビュー*',tt:'*C* ตรวจสอบ = *เฝ้าติดตามและทบทวน*',
+bj:'ちゃんと{守|まも}れている？ 「たぶん{大丈夫|だいじょうぶ}」は{禁止|きんし}。{点検|てんけん}と*{内部監査|ないぶかんさ}*で、{自分|じぶん}では{気|き}づかない*ヒビを{見|み}つける*。',
+bt:'ป้องกันได้จริงหรือเปล่า? ห้ามคิดว่า "คงไม่เป็นไร" ต้องตรวจสอบและ *ตรวจประเมินภายใน* เพื่อ *หารอยร้าว* ที่เราเองมองไม่เห็น',
+L:[[150,65,'ヒビ{発見|はっけん}！','พบรอยร้าว!',RE,4.2]],
+draw(t){stars(t,46,40);hills(66,14,5,.4);R(62,38,69,33,'19,19,17');ground(71);castle(2,t,G,.9);path(CAS,1,G,1,1.2);const f=pr(t,3.4,4.2);const a=t<3.4?-.95+Math.sin(t*1.5-1)*.42:lerp(-.95+Math.sin(3.4*1.5-1)*.42,-.96,eio(f));const cx=70,cy=56;
+ const ang=t<3.4?lerp(.95,.02,(Math.sin(t*1.7)+1)/2):lerp(lerp(.95,.02,(Math.sin(3.4*1.7)+1)/2),.21,eio(f));const ox=40,oy=50;P([[ox,oy],[ox+110*Math.cos(ang-.3),oy+110*Math.sin(ang-.3)],[ox+110*Math.cos(ang+.12),oy+110*Math.sin(ang+.12)]].map(p=>[p[0],Math.min(70,p[1])]),cC,.22);
+ const cr=[[[67,47],[70,51],[68,54],[72,58],[70,62],[73,66]],[[72,58],[76,60]],[[68,54],[65,56]]];path(cr,1,t>3.6?RE:'25,25,23',1,1.4);
+ if(f>0){const z=bk(pr(t,3.8,4.5)),r=16*z;for(let i=0;i<12;i++){const u=(i/12+t*.4)%1;D(lerp(74,136,u),lerp(56,42,u),cC,.8*z)}C(148,42,r,'16,16,14',1);if(z>.8){disc(148,42,r-1,()=>{for(let y=24;y<60;y++)for(let x=130;x<167;x++)D(x,y,G,(((x+((y>>2)%2)*4)%8===0)||y%4===0)?.12:.4);path(cr.map(l=>l.map(([x,y])=>[148+(x-70)*1.7,42+(y-56)*1.6])),pr(t,4.2,5),RE,1,2.4);});}O(148,42,r,cC,1,2);ringpulse(72,57,(t-4)%2,RE,14,1.2)}
+ big('C',cC,t);mini(2,t);owl(33,72,t,{look:.6});lens(43,62,3.6)}});
+S({ch:2,c:cA,tj:'*A*ct（{処置|しょち}）＝ {維持|いじ}および*{改善|かいぜん}*',tt:'*A* แก้ไข = *รักษาและปรับปรุง*',
+bj:'{見|み}つけたヒビを{直|なお}し、{前|まえ}より{強|つよ}くする。これが *{是正処置|ぜせいしょち}*。{試験|しけん}に「{是正処置|ぜせいしょち}」と{出|で}たら、{答|こた}えはAct！ そして{次|つぎ}のPlanへ。',
+bt:'ซ่อมรอยร้าวที่พบ แล้วทำให้แข็งแรงกว่าเดิม นี่คือ *การแก้ไข (是正処置)* ถ้าในข้อสอบมีคำว่า 是正処置 คำตอบคือ Act! แล้ววนไป Plan รอบถัดไป',
+L:[[166,62,'{是正処置|ぜせいしょち} ＝ A','การแก้ไข = A',cA,3.6]],
+draw(t){stars(t,40,34);haze(t,.45);hills(64,16,5,.5);R(62,38,69,33,'19,19,17');ground(71);const k=pr(t,.6,3.4),up=t>4;castle(2,t,up?cA:G,up?.95:.62);path(CAS,1,up?cA:G,.85,1.2);const cr=[[[67,47],[70,51],[68,54],[72,58],[70,62],[73,66]],[[72,58],[76,60]]];if(k<1)path(cr,1,RE,1,1.4);const tip=path(cr,k,cA,1,2.6);
+ if(k<1)for(let i=0;i<14;i++){const s=Math.floor(t*14),q=h(i,s);D(tip[0]+(h(i,s+1)-.5)*20*q,tip[1]+(h(i,s+2)-.6)*18*q,i%2?GO:WH,1)}
+ ringpulse(96,46,t-3.9,cA,62,1.6);if(up){const d=eo(pr(t,4,5));O(96,71,58*d,CY,.8,1.6,Math.PI,TAU);O(96,71,55*d,CY,.3,1,Math.PI,TAU);const u=(t-5)%3.2;if(t>5){const b=pr(u,0,1);if(b<1)bug(lerp(150,130,b),lerp(4,28,b),t,{big:1,s:.6});else{bug(130+(u-1)*50,28-Math.sin((u-1)*2.4)*16,t,{big:1,s:.6,a:1-(u-1)});ringpulse(132,28,u-1,WH,12,.7)}}}
+ big('A',cA,t);mini(3,t);pico(t<3.6?56:lerp(56,26,eio(pr(t,3.6,4.6))),72,t,up?'happy':'brave',{walk:t>3.6&&t<4.6});if(t<3.6){o2.save();px(61,60+Math.sin(t*18)*1.2,6,2,'#c9c6b8');px(63,62+Math.sin(t*18)*1.2,1.4,6,'#8a5a3c');o2.restore()}}});
+
+/* ---------- 15 scope ---------- */
+S({ch:3,tj:'{最初|さいしょ}の{一手|いって}：*{適用範囲|てきようはんい}の{決定|けってい}*',tt:'ก้าวแรกสุด: *กำหนดขอบเขต (適用範囲の決定)*',
+bj:'そうじの{前|まえ}に「どの{部屋|へや}をやる？」と{決|き}めるよね。ISMSも{同|おな}じ。どの{部署|ぶしょ}・システムを{守|まも}るか、*{最初|さいしょ}に{線|せん}を{引|ひ}く*。',
+bt:'ก่อนทำความสะอาดบ้าน เราต้องเลือกก่อนว่าจะทำห้องไหน ISMS ก็เหมือนกัน *ขีดเส้นก่อนเป็นอันดับแรก* ว่าจะปกป้องแผนกหรือระบบไหน',
+L:[[77,39,'ここを{守|まも}る！','ปกป้องตรงนี้!',CY,6.2]],
+draw(t){stars(t,30,20);ground(71);const X=[36,76,116],Y=[24,47];P([[30,23],[96,7],[162,23]],G,.34);path([[[28,24],[96,8],[164,24]]],1,G,1,2);const line=pr(t,3.6,6),ok=t>6;
+ X.forEach((x,i)=>Y.forEach((y,j)=>{const inS=j===1&&i<2;const a=ok?(inS?1:.6):.9;B(x,y,41,24,ok&&inS?CY:G,.7*a);const ic=[['person','doc','phone'],['server','key','stairs']][j][i];I(ic,x+13,y+(ic==='key'?12:14),ok&&inS?GO:G,a,1);R(x+25,y+15,11,1,G,.6*a);R(x+27,y+16,1,7,G,.5*a);R(x+34,y+16,1,7,G,.5*a);I('pc',x+30,y+11,G,.85*a);
+  // dust
+  for(let n=0;n<16;n++){const cln=inS?pr(t,6.6+n*.08,7+n*.08):0;D(x+3+h(n,i*3+j)*35,y+3+h(n,i+j*7)*19+Math.sin(t+n)*.7,OR,.95*(1-cln)*(ok&&!inS?.6:1));if(inS&&cln>0){const s=(t*1.3+h(n,8))%2;if(s<.5)I(s<.25?'x':'x',x+4+h(n,i*3+j)*33,y+4+h(n,i+j*7)*16,WH,.0);D(x+3+h(n,i*3+j)*35,y+3+h(n,i+j*7)*19,WH,s<.5?1:0)}}}));
+ if(line>0){const r=[[[34,45],[119,45],[119,72],[34,72],[34,45]]];const tip=path(r,line,CY,1,2.4);if(line<1)C(tip[0],tip[1],2.6,WH,1);else{B(34,45,86,28,CY,.6+.3*Math.sin(t*3));ringpulse(77,58,t-6,CY,70,1.4)}}
+ if(t<3.4){const x=96+Math.sin(t*2.2)*58;pico(x,48,t,'scared',{walk:1});[-7,0,7].forEach((d,i)=>I('q',x+d,28-Math.abs(Math.sin(t*4+i))*3,OR,.9))}else{const q=eio(pr(t,3.4,3.9));pico(lerp(175,175,q),71,t,ok?'happy':'brave')}}});
+
+/* ---------- 16 order ---------- */
+S({ch:3,tj:'ISMSを{作|つく}る*{順番|じゅんばん}*、4つの{駅|えき}',tt:'*ลำดับ* การสร้าง ISMS คือ 4 สถานี',
+bj:'{範囲|はんい}が{決|き}まらないと、どの{資産|しさん}のリスクを{評価|ひょうか}するかも{決|き}められない。だから「{最初|さいしょ}に{行|おこな}うのは？」の{答|こた}えは*{適用範囲|てきようはんい}の{決定|けってい}*！',
+bt:'ถ้ายังไม่กำหนดขอบเขต ก็ไม่รู้ว่าจะประเมินความเสี่ยงของทรัพย์สินไหน ดังนั้นถ้าถามว่า "ทำอะไรเป็นอันดับแรก?" ตอบ *การกำหนดขอบเขต*!',
+L:[[26,67,'① {適用範囲|てきようはんい}の{決定|けってい}','กำหนดขอบเขต ★แรกสุด',CY,1],[72,67,'② {方針|ほうしん}の{決定|けってい}','กำหนดนโยบาย 3 ชั้น',cP,3],[118,67,'③ リスクアセスメント','ระบุ・วิเคราะห์・ประเมิน',OR,5],[165,67,'④ {対応|たいおう}→{運用|うんよう}→{内部監査|ないぶかんさ}','รับมือ→ใช้งาน→ตรวจ',cC,7],
+ [72,12.5,'{基本方針|きほんほうしん}→{対策基準|たいさくきじゅん}→{実施手順|じっしてじゅん}','นโยบายหลัก→มาตรฐาน→ขั้นตอน',cP,3.6]],
+draw(t){stars(t,60,50);hills(50,12,6,.42);const X=[26,72,118,165],cs=[CY,cP,OR,cC],Yr=52;const at=i=>pr(t,.8+i*2,1.4+i*2);let x=-14;if(t>.2)x=lerp(-14,26,eio(pr(t,.1,1)));for(let i=1;i<4;i++)x=lerp(x,X[i],eio(pr(t,1+(i-1)*2+1,1+i*2)));
+ for(let i=0;i<W;i++){D(i,Yr,i<x?CY:G,i<x?.95:.8);D(i,Yr+3,i<x?CY:G,i<x?.7:.6);if(i%4===0){D(i,Yr+1,G,.6);D(i,Yr+2,G,.6)}}for(let i=0;i<W;i+=1)for(let j=0;j<3;j++)D(i,57+j,G,.2);
+ X.forEach((q,i)=>{const k=at(i),e=bk(k);C(q,Yr+1,3.4,'19,19,17',1);O(q,Yr+1,3.6,k>0?cs[i]:G,k>0?1:.6,1.6);ringpulse(q,Yr+1,t-1.2-i*2,cs[i],16,1);if(k<=0){I('q',q,30,G,.35);return}
+  if(i===0){for(let a=0;a<44;a++)if((a+Math.floor(t*6))%4<2){const p=a/44*4,s=Math.floor(p),f=p-s,r=14*e;const m=[[-r+2*r*f,-r],[r,-r+2*r*f],[r-2*r*f,r],[-r,r-2*r*f]][s];D(q+m[0],26+m[1],CY,1)}I('server',q-5,28,GO,k);I('person',q+6,28,GO,k)}
+  if(i===1)for(let r=0;r<3;r++){const z=eo(pr(t,3+r*.35,3.5+r*.35)),w=(8+r*9)*z;P([[q-w/2,22+r*8+6],[q-w/2+3,22+r*8],[q+w/2-3,22+r*8],[q+w/2,22+r*8+6]],cP,1-r*.12)}
+  if(i===2){for(let b=0;b<4;b++){const hh=[10,18,7,14][b]*eo(pr(t,5+b*.2,5.7+b*.2))+Math.sin(t*3+b)*.7;R(q-13+b*6,38-hh,4,hh,b===1?RE:OR,.85)}O(q+4,24,8,WH,.9,1.6);Ln(q+10,30,q+15,35,WH,.9,2)}
+  if(i===3){shield(q-15,28,5,cC,pr(t,7,7.4),.4);I('gear',q,28+Math.sin(t*5)*.4,cC,pr(t,7.5,7.9));I('eye',q+15,28,cC,pr(t,8,8.4));}});
+ // train
+ pico(x,Yr-3.2,t,t>8?'happy':'brave',{s:.62});px(x-9,Yr-6,18,4.6,'#e8e6da');px(x-9,Yr-4,18,1.2,'#f28e52');px(x+7,Yr-5.4,1.6,1.2,'#ffd257')}});
+
+/* ---------- 17 four responses ---------- */
+S({ch:3,tj:'リスクが{落|お}ちてくる！ *4つの{対応|たいおう}*',tt:'ความเสี่ยงกำลังตกลงมา! *รับมือได้ 4 วิธี*',
+bj:'④「リスク{対応|たいおう}」では、この4つから{選|えら}ぶ。{選|えら}んだら{運用|うんよう}し、そのあとで*{内部監査|ないぶかんさ}*をする。',
+bt:'ในขั้นที่ ④ "รับมือความเสี่ยง" ให้เลือกจาก 4 วิธีนี้ เลือกแล้วนำไปใช้งานจริง จากนั้นจึง *ตรวจสอบภายใน*',
+L:[[25,66,'*{回避|かいひ}*','หลีกเลี่ยง: เลิกทำสิ่งที่เสี่ยง',cP,.6],[73,66,'*{低減|ていげん}*','ลด: ป้องกันให้เบาลง',cD,1],[121,66,'*{移転|いてん}*','โอน: ให้ประกันช่วยรับ',cC,1.4],[168,66,'*{受容|じゅよう}*','ยอมรับ: เล็กน้อย รับไว้เอง',GO,1.8]],
+draw(t){stars(t,40,20);haze(t,.5);hills(58,12,3,.38);[48,96,144].forEach(x=>{for(let y=0;y<74;y+=2)D(x,y,G,.5)});for(let i=0;i<W;i++){D(i,59,G,1);D(i,60,G,.8)}const u=t%4.4,k=ei(pr(u,.6,2)),q=u-2;
+ const met=(x,ty,r,kk=k)=>{const y=lerp(-12,ty,kk);if(u<2){C(x,y,r,RE,1);for(let i=0;i<16;i++)D(x+(h(i,Math.floor(t*12))-.5)*r*1.7,y-r-i*.9,i%2?OR:RE,1-i/16)}return y};
+ // avoid
+ met(14,56,5);burst(14,56,q,RE,30,16);pico(lerp(14,35,eio(pr(u,.5,1.4))),59,t,q>0?'happy':'scared',{walk:u>.5&&u<1.4,s:.72});
+ // reduce
+ met(73,34,5);shield(73,38,8,cD,1,.3);if(q>0){burst(73,32,q,RE,30,20);for(let i=0;i<3;i++){const f=pr(q,.1,.8);if(f<1)C(68+i*5+(i-1)*f*8,40+f*17,.9,OR,1)}ringpulse(73,38,q,cD,20,.9)}pico(73,59,t,q>0?'happy':'brave',{s:.72});
+ // transfer
+ const ty=met(121,30,5);if(q>0){const f=eio(pr(q,.1,1.1));C(lerp(121,136,f),30-Math.sin(f*3.14)*9+f*8,5*(1-f*.4),RE,1-pr(q,1.3,1.9))}A('bot',136,59,1.05);I('shield',136,42,cC,q>1?1:.5);pico(110,59,t,q>0?'happy':'idle',{s:.72});for(let i=0;i<4;i++){const f=(t*.7+i/4)%1;D(lerp(116,131,f),55-Math.sin(f*3.14)*4,GO,.9)}
+ // accept
+ const y=u<2?lerp(-6,44,k):44;if(u<2)C(168,y,1.5,OR,1);else{const f=pr(q,0,.8);if(f<1)C(168+f*12,44-Math.sin(f*3.14)*9+f*13,1.4,OR,1)}pico(168,59,t,q>0&&q<.4?'scared':'happy',{s:.72});if(q>.4)I('check',168,34,GO,1)}});
+
+/* ---------- 18 same job, four phases ---------- */
+const panel=(x,c,on)=>{B(x,8,45,52,c,on?1:.55);if(on)P([[x+18,9],[x+27,9],[x+42,59],[x+3,59]],c,.15)};
+S({ch:4,tj:'{同|おな}じ「サーバ{監視|かんし}」でも、*P・D・C・A*にわかれる',tt:'งานเฝ้าเซิร์ฟเวอร์ ก็แยกเป็น *P・D・C・A* ได้',
+bj:'{試験|しけん}にくり{返|かえ}し{出|で}る！ {動詞|どうし}を{見|み}よう。*{定|さだ}める*＝P、*{従|したが}って{監視|かんし}*＝D、*{第三者|だいさんしゃ}が{評価|ひょうか}*＝C、*{変更|へんこう}して{是正|ぜせい}*＝A。',
+bt:'ออกสอบซ้ำบ่อย! ให้ดูที่คำกริยา: *กำหนด* = P, *เฝ้าตามขั้นตอน* = D, *บุคคลที่สามประเมิน* = C, *เปลี่ยนวิธีเพื่อแก้ไข* = A',
+L:[[25,67,'{目的|もくてき}・{手順|てじゅん}を*{定|さだ}める*','กำหนดเป้าหมาย/ขั้นตอน',cP,.5],[73,67,'{手順|てじゅん}どおり*{監視|かんし}する*','เฝ้าระวังตามขั้นตอน',cD,3],[120,67,'{第三者|だいさんしゃ}が*{評価|ひょうか}する*','คนนอกประเมินเป็นกลาง',cC,5.5],[167,67,'{監視|かんし}{方法|ほうほう}を*{変更|へんこう}*','เปลี่ยนวิธีเพื่อแก้ไข',cA,8]],
+draw(t){const X=[3,50,97,144],cs=[cP,cD,cC,cA],n=t<10.5?Math.min(3,Math.floor((t+.0)/2.5)):Math.floor((t-10.5)/2)%4;X.forEach((x,i)=>{panel(x,cs[i],n===i);T('PDCA'[i],x+8,17,n===i?14:11,cs[i],n===i?1:.75);for(let j=2;j<43;j++)D(x+j,56,G,.8)});
+ const w=(t%2.5);// P: writing the manual
+ B(24,20,18,30,cP,.9);for(let i=0;i<5;i++){const k=pr((t*.8)%6,i,i+1);R(27,24+i*5,12*k,1,WH,.9)}pico(14,56,t,'idle',{s:.72,look:1});
+ // D: watching the heartbeat
+ B(66,16,26,20,cD,.9);for(let i=0;i<22;i++){const q=(i+Math.floor(t*14))%22;const yy=q===10?-6:q===11?5:q===9?2:0;D(68+i,27+yy,cD,i/22+.3)}rack(80,56,16,t);pico(63,56,t,'brave',{s:.72,look:.6});
+ // C: the owl looks from outside
+ pico(128,56,t,'idle',{s:.66});owl(108,56,t,{s:.8,look:.5});const lx=124+Math.sin(t*1.6)*5,ly=42+Math.cos(t*1.2)*3;O(lx,ly,7,cC,.4);lens(lx,ly,5.4);I('doc',133,22,cC,1);
+ // A: old camera out, new one in
+ const k=eio(pr(t%4,1,1.8)),k2=bk(pr(t%4,1.8,2.4));I('cam',176,24+k*30,G,1-k,1);if(k2>0){I('cam',176,24*k2,cA,1,1);ringpulse(176,24,t%4-2.2,cA,16,1);P([[171,28],[160,50],[180,50]],cA,.25*pr(t%4,2.4,2.8))}rack(174,56,16,t);pico(155,56,t,'happy',{s:.72})}});
+
+/* ---------- 19 finding = C, fixing = A ---------- */
+S({ch:4,tj:'*{見|み}つけるのはC、{直|なお}すのはA*',tt:'*ค้นพบปัญหา = C　แก้ไขปัญหา = A*',
+bj:'{受信|じゅしん}メールは{検査|けんさ}ずみで{安全|あんぜん}。でも{調査|ちょうさ}したら、*{送信|そうしん}のルールがない*と{判明|はんめい}！ {問題|もんだい}の{発見|はっけん}までが*C*、ルールを{作|つく}って{変|か}えるのが*A*。',
+bt:'อีเมลขาเข้าตรวจแล้วปลอดภัย แต่พอสำรวจกลับพบว่า *ไม่มีกฎสำหรับการส่งออก*! แค่ค้นพบปัญหา = *C* ส่วนสร้างกฎและเปลี่ยนวิธี = *A*',
+L:[[30,14,'{受信|じゅしん}：{検知|けんち}OK','ขาเข้า: ตรวจจับได้',cD,.5],[158,14,'{送信|そうしん}：ルールなし','ขาออก: ไม่มีกฎ',RE,2,6.8],[156,14,'A：{是正|ぜせい}（ルール{作成|さくせい}）','แก้ไข: สร้างกฎแล้ว',cA,7],[96,14,'C：{調査|ちょうさ}で{発見|はっけん}','สำรวจแล้วพบ',cC,3.6]],
+draw(t){stars(t,30,30);hills(64,14,8,.45);ground(71);R(76,24,40,47,'19,19,17');B(76,24,40,47,G,.8);for(let y=28;y<54;y+=6)for(let x=80;x<114;x+=6)R(x,y,3,3,GO,.3+.4*h(x,y));
+ // incoming with filter
+ R(60,26,2,45,cD,.9);for(let i=0;i<7;i++)D(61,30+((t*12+i*6)%40),WH,.9);for(let i=0;i<4;i++){const u=(t*.28+i/4)%1,bad=i%2===1,x=u*78;if(bad){if(x<59){I('mail',x,38+i*7,RE,1);bug(x+1,37+i*7,t,{s:.42})}else burst(60,38+i*7,(u-.756)*3.4,RE,16,10,i)}else I('mail',x,38+i*7,WH,.9*(1-pr(u,.9,1)))}
+ // outgoing
+ const fixed=t>7;for(let i=0;i<3;i++){const u=((t*.24+i/3)%1),x=lerp(116,196,u),y=44+i*7+(fixed?0:Math.sin(u*9+i)*6);if(fixed&&u>.4){shield(x,y,6,CY,.9,.1)}I('mail',x,y,fixed?WH:(t>3.6?RE:WH),1);if(!fixed)for(let j=0;j<5;j++)D(x-6-j*2,y+4+h(j,i)*3,GO,.8-j*.14)}
+ if(fixed){const k=eo(pr(t,7,7.8));for(let y=71-45*k;y<71;y++){D(147,y,cA,1);D(148,y,cA,1)}for(let i=0;i<7;i++)D(147,30+((t*12+i*6)%40),WH,k)}
+ const f=pr(t,2.6,3.6);if(!fixed||t<9){const lx=lerp(60,140,eio(f)),ly=36+Math.sin(t*3)*2;if(t>1.5){O(lx,ly,9,cC,.5);lens(lx,ly,7)}}owl(lerp(52,127,eio(f))-1,71,t,{s:.8});if(t>3.6&&!fixed)I('bang',127,50,RE,.6+.4*Math.sin(t*8));
+ pico(fixed?lerp(100,160,eio(pr(t,6.4,7))):96,71,t,fixed?'happy':(t>3.6?'scared':'idle'),{walk:t>6.4&&t<7})}});
+
+/* ---------- 20 audit ---------- */
+S({ch:5,tj:'*{内部監査|ないぶかんさ}*はISMSの{健康診断|けんこうしんだん}。{両方|りょうほう}{見|み}る！',tt:'*การตรวจสอบภายใน* = ตรวจสุขภาพ ISMS 2 ด้าน',
+bj:'①*{適合性|てきごうせい}*：JIS Q 27001（ISMSの{規格|きかく}）と{自社|じしゃ}のルール、{両方|りょうほう}を{守|まも}っている？ ②*{有効性|ゆうこうせい}*：その{活動|かつどう}は{本当|ほんとう}に{役|やく}に{立|た}っている？',
+bt:'① *ความสอดคล้อง*: ทำตามทั้ง JIS Q 27001 (มาตรฐาน ISMS) และกฎของบริษัทเองไหม? ② *ประสิทธิผล*: กิจกรรมนั้นได้ผลจริงไหม?',
+L:[[34,14,'① {適合性|てきごうせい}','ตรงตามกฎไหม?',cP,.6],[158,14,'② {有効性|ゆうこうせい}','ได้ผลจริงไหม?',cD,4],[18,60,'JIS Q 27001','มาตรฐาน',cP,1],[50,60,'{自社|じしゃ}ルール','กฎบริษัท',cP,1.6]],
+draw(t){ground(71);const doc=(x,s)=>{const k=bk(pr(t,s-.6,s));if(k<=0)return;B(x-11,22,23,30*k,cP,1);for(let i=0;i<4;i++){const z=pr(t,s+i*.35,s+.3+i*.35);B(x-8,26+i*6,3,3,G,.9);R(x-2,27+i*6,10,1,G,.8);if(z>0){Ln(x-8,27+i*6,x-7,28+i*6,cD,z,1.6);Ln(x-7,28+i*6,x-4,25+i*6,cD,z,1.6)}}};doc(18,1);doc(50,1.6);
+ // body scanner
+ const X=97;O(X,44,25,CY,.7,2);O(X,44,28,CY,.3);const sy=44+Math.sin(t*1.8)*22;const hw=Math.sqrt(Math.max(0,25*25-(sy-44)**2));R(X-hw,sy,hw*2,1,CY,1);for(let j=1;j<6;j++)R(X-hw,sy-j*Math.sign(Math.cos(t*1.8)),hw*2,1,CY,.3-j*.05);
+ for(let i=0;i<54;i++){const q=(i-t*26)%27,z=(q+27)%27;const yy=z<1?-7:z<2?6:z<3?-3:0;D(70+i,66+yy*.55,cD,.35+.65*(i/54))}pico(X,60,t,t>8?'happy':'idle',{s:1.15});
+ // does it really work? fire test balls
+ const on=t>4;if(on){shield(162,38,12,cD,1,.25);const u=(t-4)%1.5,i=Math.floor((t-4)/1.5);const y=32+h(i,3)*14;if(u<.6)C(lerp(192,176,u/.6),y,2,RE,1);else{C(176+(u-.6)*26,y-(u-.6)*20,2*(1.5-u),RE,1.5-u);ringpulse(174,y,u-.6,WH,9,.6)}T('OK',162,64,9*bk(pr(t,6,6.5)),cD,1)}else I('q',162,38,G,.8,2);
+ owl(lerp(66,132,eio(pr(t,3.2,4))),71,t,{s:.72})}});
+
+/* ---------- 21 audit schedule ---------- */
+S({ch:5,tj:'{監査|かんさ}は*{計画的|けいかくてき}・{定期的|ていきてき}*に。{抜|ぬ}き{打|う}ちは✕',tt:'ตรวจสอบ *ตามแผนและเป็นรอบเวลา* ไม่ใช่สุ่มจับผิด',
+bj:'{毎回|まいかい}、*{前回|ぜんかい}の{結果|けっか}を{次|つぎ}に{生|い}かす*。「{前回|ぜんかい}は{考慮|こうりょ}しない」「{不定期|ふていき}の{抜|ぬ}き{打|う}ちが{原則|げんそく}」は、{試験|しけん}では{間違|まちが}いの{文|ぶん}。',
+bt:'ทุกครั้งต้อง *นำผลครั้งก่อนมาใช้กับครั้งถัดไป* ในข้อสอบ ข้อความว่า "ไม่พิจารณาผลครั้งก่อน" หรือ "สุ่มตรวจไม่แจ้งล่วงหน้าเป็นหลัก" คือข้อที่ผิด',
+L:[[30,14,'1{回目|かいめ}','ครั้งที่ 1',cC,.6],[80,14,'2{回目|かいめ}','ครั้งที่ 2',cC,2.2],[130,14,'3{回目|かいめ}','ครั้งที่ 3',cC,3.8],[27,64,'{前回|ぜんかい}の{結果|けっか}を{次|つぎ}へ','ส่งผลครั้งก่อนไปครั้งถัดไป',GO,2.6],[165,64,'{抜|ぬ}き{打|う}ち ✕','สุ่มไม่แจ้ง ✕',RE,6.4]],
+draw(t){for(let i=6;i<150;i++){D(i,53,G,.8);if(i%10===0)R(i,51,1,5,G,.6)}ground(71);const X=[30,80,130];X.forEach((x,i)=>{const s=.4+i*1.6,k=bk(pr(t,s,s+.5));if(k<=0)return;const hh=30*k;B(x-13,20,27,hh,cC,.95);R(x-13,20,27,4,cC,.7);for(let a=0;a<4;a++)for(let b=0;b<3;b++)R(x-9+a*5.4,28+b*6,3,3,G,(a+b*4)===6?0:.4);R(x+2,34,3,3,GO,1);O(x+3,35,4+Math.sin(t*4+i)*.5,GO,.8);ringpulse(x,53,t-s,cC,18,1);C(x,53,2,cC,1);
+  for(let n=0;n<=i;n++)shield(x-6+n*6,46.5,2,CY,1,.7)});
+ [0,1].forEach(i=>{const s=2+i*1.6,u=t<7?pr(t,s,s+.9):((t-7)*.5+i*.5)%1;if(u>0&&u<1){const x=lerp(X[i]+8,X[i+1]-8,u),y=36-Math.sin(u*Math.PI)*22;I('doc',x,y,GO,1);for(let j=1;j<8;j++){const v=u-j*.03;if(v>0)D(lerp(X[i]+8,X[i+1]-8,v),36-Math.sin(v*Math.PI)*22,GO,1-j/8)}}});
+ // surprise raid
+ const k=eo(pr(t,5.4,5.9));if(k>0){const y=lerp(-6,48,k);nil(166,y+4,t,{s:.8,tint:'#5d5a52'});P([[166,y-20],[148,56],[184,56]],RE,.1);const z=bk(pr(t,6.3,6.7));if(z>0){Ln(166-16*z,18,166+16*z,54,RE,1,3.4);Ln(166+16*z,18,166-16*z,54,RE,1,3.4)}}
+ const w=Math.min(2,Math.max(0,(t-.5)/1.6)),i=Math.floor(w),f=w-i;owl(lerp(X[i],X[Math.min(2,i+1)],eio(pr(f,.5,1)))-17,71,t,{s:.78});pico(cl(lerp(X[i],X[Math.min(2,i+1)],eio(pr(f,.5,1))),0,138)+14,71,t,t>5.4&&t<6.5?'scared':'happy',{s:.72,walk:t<4&&f>.5})}});
+
+/* ---------- 22 before the battle ---------- */
+S({ch:6,tj:'NULLが{来|く}る。*{過去問|かこもん}バトル、{開始|かいし}！*',tt:'NULL มาแล้ว *ศึกข้อสอบจริง เริ่ม!*',
+bj:'{本物|ほんもの}の{過去問|かこもん}が6{問|もん}。{正解|せいかい}するとピコの{光|ひかり}がNULLのパワーを{削|けず}る。{間違|まちが}えても{大丈夫|だいじょうぶ}、その{場|ば}で{復習|ふくしゅう}できるよ。',
+bt:'ข้อสอบจริง 6 ข้อ ตอบถูก แสงของพิโกะจะลดพลังของ NULL ตอบผิดก็ไม่เป็นไร กดกลับไปทบทวนฉากที่สอนได้ทันที',
+draw(t){rain(t,G,.22,50,40);const k=eo(pr(t,.2,1)),c=1-pr(t,1,1.3);P([[0,0],[106,0],[86,78],[0,78]],CY,.1);P([[106,0],[192,0],[192,78],[86,78]],RE,.12);for(let y=0;y<78;y++){const x=106-y*.256+(h(y,Math.floor(t*12))-.5)*4;D(x,y,WH,1);D(x+1,y,WH,.6)}
+ for(let i=0;i<26;i++){const y=h(i,1)*76,u=(t*1.4+h(i,2))%1;R(lerp(-20,90,u),y,9,1,CY,.5);R(lerp(192,100,u),h(i,5)*76,9,1,RE,.5)}
+ pico(lerp(-30,42,k),66,t,'brave',{s:2.1});nil(lerp(230,148,k),68,t,{s:2.1});const z=bk(pr(t,1,1.4));T('VS',96,34,26*z,WH,1);burst(96,34,t-1.1,GO,90,70);ringpulse(96,34,t-1.1,WH,80,1.2)}});
+
+/* ---------- 23-28 the six real questions ---------- */
+const QA=[]; // answers
+const qIcon=['shield','plan','gear','eye','check','mail'];
+QUESTIONS.forEach((q,i)=>S({ch:6,quiz:i,full:true,draw(t){const a=QA[i],r=a?t-a.t:-1,win=a&&a.ok;const hp=6-QA.filter((x,j)=>x&&x.ok&&(j!==i||r>1)).length;
+ rain(t+i*9,win&&r>1?CY:RE,.2,26,18);R(68,0,130,108,'0,0,0',1);ground(98);R(68,98,130,12,'0,0,0',1);
+ for(let j=0;j<6;j++)R(8+j*9,8,7,3,j<hp?RE:G,j<hp?1:.25);
+ const X=34,ny=40,hit=win&&r>1?Math.exp(-(r-1)*1.8):0;const dx=Math.sin(t*50)*3*hit;for(let k=0;k<3;k++)O(X,28,19+k*3+Math.sin(t*2+k),RE,.35-k*.1);nil(X+dx,ny+6,t,{s:1.5,hurt:hit>.12,a:hp===0?1-pr(r,1.2,2.6):1});if(hp===0)burst(X,30,r-1.2,WH,110,50);
+ // each question has its own bullets
+ I(qIcon[i],X,58,GO,.95,1);O(X,58,8+Math.sin(t*2.2),GO,.6);
+ if(!a||r<0){for(let k=0;k<6;k++){const u=(t*.35+k/6)%1;let bx,by;const an=k/6*TAU+t*.6;
+   if(i===0){bx=X+Math.sin(k*2.4)*22*u;by=46+u*30}else if(i===1){bx=10+k*9.6;by=46+u*30}else if(i===2){bx=X+Math.cos(an)*26*Math.sin(u*3.1);by=46+u*30}else if(i===3){bx=X+(k%2?1:-1)*(26-u*18);by=44+u*32}else if(i===4){bx=X+Math.sin(u*9+k)*20;by=46+u*30}else{bx=X+(k-2.5)*11*u;by=46+u*30}
+   if(i===5)I('mail',bx,by,RE,1-pr(u,.9,1));else if(i%2)bug(bx,by+2,t+k,{a:1-pr(u,.9,1)});else C(bx,by,1.6,RE,1-pr(u,.92,1));if(u>.93)O(X,90,15,CY,.8,1.4,Math.PI*1.2,Math.PI*1.8)}}
+ O(X,91,15,CY,a&&!win?.25+.2*Math.sin(t*20)*(r<1.5):.7,1.6,Math.PI*1.12,Math.PI*1.88);
+ if(win){const c=pr(r,0,.6);if(r<.7)for(let k=0;k<40;k++){const an=h(k,2)*TAU,z=(1-c)*26*h(k,3);D(X+Math.cos(an)*z,80+Math.sin(an)*z,CY,1)}if(r>.6&&r<1.7){const w=5*Math.sin(pr(r,.6,1.7)*Math.PI);R(X-w,34,w*2,46,CY,1);R(X-w*.5,34,w,46,WH,1)}burst(X,32,r-.8,CY,70,40);ringpulse(X,32,r-.9,WH,34,1)}
+ pico(X,98,t,a?(win?'happy':'sad'):'brave',{s:1.15})}}));
+
+/* ---------- 29 ending ---------- */
+S({ch:6,end:true,tj:'{夜|よる}が{明|あ}けた。でも、*{輪|わ}は{回|まわ}り{続|つづ}ける。*',tt:'รุ่งเช้ามาถึงแล้ว แต่ *วงล้อยังคงหมุนต่อไป*',
+bj:'*ISMS*＝{情報資産|じょうほうしさん}＋リスク。{最初|さいしょ}は*{適用範囲|てきようはんい}*。*P*{確立|かくりつ}→*D*{導入|どうにゅう}・{運用|うんよう}→*C*{監視|かんし}・レビュー→*A*{維持|いじ}・{改善|かいぜん}。{監査|かんさ}は*{適合性|てきごうせい}＋{有効性|ゆうこうせい}*。',
+bt:'*ISMS* = ทรัพย์สินข้อมูล + ความเสี่ยง เริ่มที่ *ขอบเขต* → *P* จัดตั้ง → *D* ใช้งาน → *C* ติดตามทบทวน → *A* รักษาปรับปรุง ตรวจ *ความสอดคล้อง + ประสิทธิผล*',
+draw(t){const k=eo(pr(t,0,5));stars(t,60,40,G);const sy=lerp(84,35,k);layer('sun',Math.floor(t*15),()=>{for(let y=0;y<72;y+=1)for(let x=0;x<W;x++){const d=Math.hypot(x-96,(y-sy)*1.25);const v=cl(.92-d/120)*k*(.78+.22*Math.sin(d*.45-t*2));if(v>.05)D(x,y,d<48?GO:d<80?OR:cA,v*.8)}});C(96,sy,20,'21,20,16',.9);orb(96,sy,7,t,GO,k);wheel(96,sy,17,t*.5-1.57,k,-1,10);
+ for(let i=0;i<5;i++){const x=((t*7+i*31)%230)-20,y=14+i*5+Math.sin(t*2+i)*2,f=Math.sin(t*7+i)*1.6;Ln(x-3,y-f,x,y,WH,.8);Ln(x,y,x+3,y-f,WH,.8)}
+ city(71,t,G,.9,3,9);ground(72);const n=Math.sin(t)*.3;pico(38,72,t,'happy',{s:.95});owl(55,72,t,{s:.8});[126,138,150,162].forEach((x,i)=>per(x,72,t,{...ST[i],i,s:.72,m:'happy',arm:Math.sin(t*1.1+i*1.7)>0?'both':'wave',hop:2}));if(t<9)nil(lerp(182,210,pr(t,2,7)),72,t,{s:.75,look:1.2,a:1-pr(t,7,9)})}});
+/* ===== version 2: every scene becomes a small film. base = the original picture, used as the closing shot =====
+   shot: {d:seconds, tr:cut type, draw(t), L:[x,y,ja,th,colour,at,until,{b:tail offset (speech bubble) | ck:1 (chalk) | n:1 (dark bubble)}]} */
+const mod=(n,shots)=>{const o=Sc[n-1],bd=o.draw,bl=o.L||[];shots.forEach(q=>{if(q.base){const t0=q.t0||0,pre=q.pre,add=q.add;q.draw=t=>{pre&&pre(t);bd(t+t0);add&&add(t)};
+  q.L=(q.nl?[]:bl.map(([x,y,j,k,c,at,un])=>[x,y,j,k,c,Math.max(.05,at-t0),un&&un-t0])).concat(q.L||[])}});o.shots=shots;cut(o)};
+const VI='155,92,255',SKY='120,190,230';
+const hop=(t,a=0,b=1)=>{const k=pr(t,a,b);return k<=0||k>=1?0:Math.sin(k*Math.PI)};
+
+/* ---------- 1 opening: the city falls asleep, an AI wakes up ---------- */
+mod(1,[
+{d:5.8,draw(t){const k=eio(pr(t,.5,4.3)),zz=ei(pr(t,4.7,5.8));cam(96,lerp(39-62*(1-k),61,zz),1+zz*3.4);
+ for(let i=0;i<170;i++)D(h(i,1)*W,-62+h(i,2)*112,h(i,3)>.9?CY:WH,.2+.6*Math.pow(.5+.5*Math.sin(t*(.6+h(i,3)*1.6)+i*7),3));
+ moon(138,-34,12);cloud(38+t*2.4,-16,1.6,G,.5);cloud(150-t*2,-2,1.3,G,.42);cloud(24+t*1.2,20,1,G,.36);
+ const ax=205-t*30;R(ax,-10,5,1,WH,.9);R(ax+2,-11,1,3,WH,.9);D(ax+5,-10,RE,Math.sin(t*12)>0?1:0);for(let i=0;i<16;i++)D(ax+7+i*2,-10,G,.7*(1-i/16));
+ hills(56,14,2,.55);let x=-4,i=3;while(x<W){const w=8+Math.floor(h(i,4)*11),hh=9+Math.floor(h(i,5)*16);R(x,71-hh,w,hh,BK,1);B(x,71-hh,w,hh,G,.8);for(let b=71-hh+3;b<70;b+=3)for(let a=x+2;a<x+w-2;a+=3){const lit=h(a,b)>.25&&h(b,a)*4.4+.6>t;D(a,b,lit?GO:G,lit?1:.3)}x+=w+1;i++}
+ R(77,53,38,18,BK,1);B(77,53,38,18,CY,.95);for(let b=56;b<70;b+=4)for(let a=80;a<113;a+=4){const one=a===96&&b===60,lit=one||h(b,a)*4>t;R(a,b,2,2,lit?GO:G,lit?1:.35)}
+ ground(72);[[28,0,1],[22,90,-1],[34,150,1]].forEach(([v,o,d])=>{const q=((t*v+o)%240)-20,X=d>0?q:W-q;R(X,70,4,1,d>0?CY:OR,1);for(let j=1;j<9;j++)D(X+(d>0?3+j:-j),70,GO,.9*(1-j/9))});
+ for(let j=0;j<4;j++){const u=(t*.4+j/4)%1;if(t>1.5)T('z',[20,58,140,172][j]+Math.sin(u*6)*2,54-u*16,4+u*4,WH,Math.sin(u*3.14)*.9)}}},
+{d:8.4,tr:1,draw(t){room(70);winw(12,12,30,24,t,{moon:1});winw(150,12,30,24,t);
+ const c=t<5.2?CY:GO;mon(90,56,66,42,CY,t,(X,Y,w,hh)=>{
+  if(t<2.3){for(let i=0;i<8;i++){const z=pr(t,.2+i*.24,.42+i*.24);R(X+3,Y+3+i*4,(10+h(i,3)*36)*z,1,i%3===2?GO:CY,1)}if(Math.sin(t*9)>0)R(X+3,Y+3+Math.min(8,Math.floor(t/.24))*4,2,2,WH,1)}
+  else if(t<3.7){const z=eio(pr(t,2.4,3.5));B(X+8,Y+16,w-16,7,CY,1);R(X+10,Y+18,(w-20)*z,3,CY,1);T(Math.round(z*100)+'%',X+w/2,Y+30,9,WH,1)}
+  else if(t<5.3){const o=bk(pr(t,3.8,4.2)),bl=(t>4.5&&t<4.62)?.12:1;for(const e of [-11,6])R(X+w/2+e,Y+19-6*o*bl,6,12*o*bl,'127,240,255',1);for(let i=0;i<10;i++){const a=i/10*TAU+t;D(X+w/2+Math.cos(a)*25,Y+19+Math.sin(a)*15,CY,.8)}}
+  else{I('heart',X+w/2,Y+19,GO,1,3)}});
+ R(30,56,132,1,G,0);desk(20,70,152,14);R(36,50,6,6,BK,1);B(36,50,6,6,G,1);steam(39,48,t);R(104,55,26,1,G,.9);
+ const j=pr(t,5.2,6);if(j>0){const X=lerp(90,144,eio(j)),Y=lerp(40,56,j)-Math.sin(j*Math.PI)*20;for(let i=0;i<18;i++){const v=j-i*.03;if(v>0&&j<1)D(lerp(90,144,eio(v))+h(i,1)*5-2,lerp(36,48,v)-Math.sin(v*Math.PI)*20+h(i,2)*5,CY,1-i/18)}
+  pico(X,Y,t,j<1?'happy':(t>7.4?'happy':'idle'),{s:lerp(.4,1.05,j),arm:j>=1?'wave':0});ringpulse(144,54,t-6,CY,24,.8)}ringpulse(90,34,t-5.15,CY,60,1)},
+ L:[[144,35,'はじめまして！ ぼくは、*ピコ*。','ยินดีที่ได้รู้จัก! ผมชื่อพิโกะ',0,6.2,0,{b:0}]]},
+{d:6,base:1,tr:3,L:[[112,45,'この{街|まち}のデータは、ぼくが{守|まも}る！','ข้อมูลของเมืองนี้ ผมจะปกป้องเอง!',0,2.8,0,{b:26}]]}]);
+
+/* ---------- 2 treasure: someone trusts us with it ---------- */
+mod(2,[
+{d:6.4,draw(t){room(70);winw(64,10,28,20,t,{day:1});winw(108,10,28,20,t,{day:1});for(let i=0;i<3;i++)rack(6+i*14,70,44-i*6,t+i,G,1,t>4?GO:CY);
+ const k=eio(pr(t,1.7,2.9));per(88,60,t,{...ST[1],s:1.05,i:1,m:t>3?'happy':'idle',arm:t>2.2&&t<3.8?'fwd':0});desk(66,70,50,18);per(142,70,t,{h:'#6b4a8a',c:'#e0b25a',s:1.05,flip:1,arm:t<2.6?'fwd':t>4.4?'wave':0,m:t<1.7?'talk':'happy'});
+ if(t<3.4){const X=lerp(128,98,k),Y=49-Math.sin(k*3.14)*13;frame2(X-7,Y-6,14,11,GO);I('person',X-2.5,Y-.5,GO,1,.8);R(X+2,Y-2,3,1,WH,1);R(X+2,Y,3,1,WH,1);O(X,Y,10+Math.sin(t*5),GO,.4)}
+ if(t>3.3)for(let i=0;i<34;i++){const u=((t-3.3)*.75-i*.045);if(u<0)continue;const v=u%1.2;if(v>1)continue;const X=v<.5?lerp(98,60,v*2):lerp(60,44,v*2-1),Y=v<.5?lerp(50,40,v*2):40;D(X,Y+(h(i,2)-.5)*3,GO,1)}
+ if(t>4)O(26,46,30+Math.sin(t*3)*1.5,GO,.35*pr(t,4,5),1.4)},
+ L:[[140,45,'{名前|なまえ}と{住所|じゅうしょ}を、{預|あず}けますね。','ฝากชื่อกับที่อยู่ไว้ด้วยนะ',0,.4,3,{b:13}],[88,37,'{大切|たいせつ}に{守|まも}ります！','จะดูแลรักษาอย่างดีค่ะ!',0,3.4,0,{b:0}]]},
+{d:6.2,tr:5,draw(t){const op=eio(pr(t,2.5,4.2)),zz=ei(pr(t,5,6.2));cam(lerp(96,96,zz),lerp(39,35,zz),1+zz*2.6);
+ layer('vault',1,()=>{for(let y=0;y<71;y++)for(let x=0;x<W;x++)if(y%9===0||(x+((y/9|0)%2)*9)%18===0)D(x,y,G,.42)});floor(71);
+ C(96,35,32,BK,1);disc(96.5,35.5,31,()=>{rays(96,40,t,GO,4,60,14,.34*op);C(96,40,9,GO,op);
+ [['yen',80,48],['key',112,46],['person',86,28],['plan',108,26],['gem',96,54],['gem',74,36],['gem',119,35]].forEach(([n,X,Y],i)=>I(n,X,Y+Math.sin(t*2+i),GO,op*(.8+.2*Math.sin(t*5+i)),1));});O(96,35,33,G,1,2);
+ const X=96+68*op,rt=eio(pr(t,.5,2.2))*4.7+op*3;C(X,35,30,BK,1);C(X,35,30,G,.2);O(X,35,30,WH,1,2.2);O(X,35,24,G,.8);const bo=1-pr(t,2,2.5);for(let i=0;i<12;i++){const a=i/12*TAU+op*3;R(X+Math.cos(a)*27-1,35+Math.sin(a)*27-1,2,2,CY,.95);if(bo>0)Ln(X+Math.cos(a)*30,35+Math.sin(a)*30,X+Math.cos(a)*(30+4*bo),35+Math.sin(a)*(30+4*bo),CY,1,2)}
+ O(X,35,10,CY,1,2.2);for(let i=0;i<5;i++){const a=rt+i/5*TAU;Ln(X,35,X+Math.cos(a)*15,35+Math.sin(a)*15,CY,1,2);C(X+Math.cos(a)*15,35+Math.sin(a)*15,1.8,CY,1)}
+ pico(42,72,t,op>.4?'happy':'idle',{s:1.15,arm:op>.6?'both':t<2.4&&t>.4?'fwd':0,look:.6})},
+ L:[[42,49,'わあ…！','ว้าว...!',0,3.3,5,{b:0}]]},
+{d:5.8,tr:4,draw(t){const fl=t<1.1?(h(Math.floor(t*13))>.45?1:.15):.5;ground(71,G,.6);for(let i=0;i<3;i++)for(const x of [2+i*14,177-i*14]){B(x,22+i*7,13,48-i*7,G,.55*fl);for(let j=25+i*7;j<68;j+=4)R(x+2,j,9,1,G,.3*fl)}
+ for(let i=0;i<26;i++)if((i+Math.floor(t*4))%3)D(96+Math.cos(i/26*TAU)*13,30+Math.sin(i/26*TAU)*13,RE,.8);I('q',96,30,RE,.8+.2*Math.sin(t*5),2);
+ for(let i=0;i<12;i++){const u=(t*.3+i/12)%1;D(96+(h(i,1)-.5)*30,40+u*28,GO,.6*(1-u))}
+ per(58,71,t,{...ST[0],m:'sad'});per(74,71,t,{...ST[1],i:1,m:'scared'});per(120,71,t,{...ST[2],i:2,m:'sad'});per(136,71,t,{...ST[3],i:3,m:'scared',arm:'both'});pico(97,71,t,'sad',{s:.9});
+ const z=bk(pr(t,2.2,2.6));if(z>0){I('x',58,38,RE,z,2);I('x',134,38,RE,z,2)}},
+ L:[[96,12,'もし、これが{盗|ぬす}まれたら…','ถ้าสิ่งนี้ถูกขโมยไปล่ะก็...',WH,.3],[96,49,'{会社|かいしゃ}が{止|と}まってしまう！','บริษัทจะหยุดชะงักเลย!',RE,2.2]]},
+{d:7,base:1,tr:0}]);
+
+/* ---------- 3 NULL: the lair, the factory, the open window ---------- */
+mod(3,[
+{d:6,draw(t){cam(96,38,1+t*.035);rain(t,RE,.18,40,20);const M=[[6,12,46,25],[58,5,76,42],[140,12,46,25],[2,42,42,22],[148,42,42,22]];M.forEach(([x,y,w,hh],n)=>{R(x,y,w,hh,BK,1);R(x+1,y+1,w-2,hh-2,RE,.1);B(x,y,w,hh,RE,.95);if(n!==1)for(let i=0;i<(hh-5)/2.6;i++){const f=Math.floor(t*4+i*.37+n);R(x+3+h(i,n)*4,y+3+i*2.6,h(i+f,n)*(w-12)+2,1,h(i,f)>.7?OR:RE,.9)}});
+ bldg(82,43,28,28,t,CY,.7,3);orb(96,28,3.4,t,GO);const k=eo(pr(t,.8,2.6)),r=lerp(40,9,k);inBox(59,6,74,40,()=>{O(96,28,r,RE,1,1.6);for(let i=0;i<4;i++){const a=i*TAU/4+(1-k)*3;Ln(96+Math.cos(a)*r*.6,28+Math.sin(a)*r*.6,96+Math.cos(a)*r*1.5,28+Math.sin(a)*r*1.5,RE,1,1.6)}if(k>=1&&Math.sin(t*10)>0)B(84,16,25,25,RE,1)});
+ for(let i=0;i<20;i++)D(60+h(i,3)*72,49+h(i,Math.floor(t*6))*4,RE,.5);nilBack(96,81,t,1.75)},
+ L:[[122,54,'{見|み}つけた。','เจอแล้ว',0,2.8,0,{b:12,n:1}]]},
+{d:6.6,tr:4,draw(t){for(let x=0;x<W;x+=16)for(let y=0;y<60;y+=2)D(x,y,G,.3);R(0,60,W,2,G,1);R(0,66,W,1,G,.8);for(let i=0;i<17;i++){const x=i*12+3;O(x,64,2.6,G,.9);D(x+Math.cos(t*5)*2,64+Math.sin(t*5)*2,WH,1)}
+ frame2(2,20,42,40,RE);O(16,34,7,OR,1);Ln(16,34,16+Math.cos(-2.4+Math.sin(t*3)*.9)*6,34+Math.sin(-2.4+Math.sin(t*3)*.9)*6,WH,1);for(let i=0;i<4;i++)R(28,28+i*4,11*(.4+.6*h(i,Math.floor(t*5))),2,i%2?OR:RE,.95);R(34,48,12,12,BK,1);B(34,48,12,12,RE,1);for(let i=0;i<10;i++){const u=(t*.5+i/10)%1;C(12+Math.sin(u*5+i)*3,19-u*16,1.4+u*2.4,G,.6*(1-u))}R(9,12,7,8,G,.6);
+ const arm=Math.max(0,Math.sin(t*4.4));R(77,8,3,20+arm*12,G,1);R(72,27+arm*12,13,3,OR,1);R(60,6,40,2,G,1);
+ for(let i=0;i<7;i++){const x=44+((t*17+i*24)%168),y=60;if(x<104){const w=x>88?Math.sin(t*40+i)*.9:0;C(x+w,y-5,4.3,x>78&&x<104?OR:G,1);D(x-1+w,y-6,BK,1);D(x+1+w,y-4,BK,1);D(x+w,y-7,BK,1);if(x>92)path([[[x-3,y-5],[x-1,y-6],[x,y-4],[x+3,y-6]]],1,RE,1,1)}
+  else{const q=(x-104)/17;bug(x,y-hop(q,0,.7)*9,t+i,{s:.72});if(q<.7){R(x-5-q*9,y-4+q*8,4,2,OR,1-q);R(x+2+q*9,y-4+q*8,4,2,OR,1-q)}}}
+ R(140,36,52,2,G,1);for(let i=0;i<6;i++)R(142+i*9,26,1,10,G,.8);nil(166,36,t,{s:.95,look:-1})},
+ L:[[108,42,'マルウェア{工場|こうじょう}','โรงงานผลิตมัลแวร์',RE,.4,3.3],[108,42,'{毎日|まいにち}、{新|あたら}しいのが{生|う}まれる','ทุกวันมีตัวใหม่เกิดขึ้นมา',RE,3.4]]},
+{d:7,tr:2,draw(t){rain(t,CY,.45,70,44);if(t>2.6&&t<2.8||t>2.95&&t<3.05)R(0,0,84,71,WH,.34);ground(71);cloud(24+t,12,1.7,G,.6);cloud(66-t*.8,8,1.4,G,.5);
+ R(86,6,106,65,BK,1);for(let y=6;y<71;y++)for(let x=84;x<90;x++)if(y<24||y>43)D(x,y,G,((x+(y>>2)%2*2)%4===0||y%4===0)?.35:.95);Ln(78,8,140,1,G,1,2);Ln(140,1,192,7,G,1,2);R(90,70,102,1,G,1);
+ for(let y=10;y<68;y+=6)for(let x=94;x<190;x+=8)D(x,y,G,.4);R(80,43,12,1,WH,1);for(let j=0;j<20;j++){D(91+Math.sin(t*3+j*.4)*2.4+j*.12,24+j,CY,.9);D(93+Math.sin(t*3+j*.4)*2.8+j*.12,24+j,CY,.6)}
+ orb(176,28,4,t);R(168,36,17,1,G,1);R(118,58,52,10,CY,.28);B(118,58,52,10,G,1);R(166,48,3,22,G,.9);R(116,54,3,16,G,.9);pico(150,60,t,'sleep',{s:.95});R(120,52,38,9,CY,.5);erase(120,53,38,9);R(120,53,38,8,CY,.42);B(120,53,38,8,CY,.9);
+ for(let j=0;j<3;j++){const u=(t*.45+j/3)%1;T('z',160+u*8,42-u*18,5+u*5,WH,Math.sin(u*3.14))}
+ for(let i=0;i<4;i++){const q=t*13-i*13;if(q<0)continue;const x=Math.min(79,q),y=q<79?71:Math.max(45+i*7,71-(q-79)*1.1);bug(x,y,t+i,{s:.7})}
+ if(t>3.4)O(88,34,14+Math.sin(t*5)*1.5,RE,.9,1.5)},
+ L:[[40,23,'{窓|まど}が{開|あ}いている…','หน้าต่างเปิดอยู่...',WH,.7],[138,16,'{入|はい}ってくる*かもしれない*＝リスク','"อาจจะ" เข้ามา = ความเสี่ยง',OR,3.4]]},
+{d:6,base:1,tr:1}]);
+
+/* ---------- 4 alone it fails, together it holds ---------- */
+mod(4,[
+{d:4.2,draw(t){speed(96,42,t,CY,38,60,.9);const k=bk(pr(t,0,.5));if(k>0)pico(96,77,t,'brave',{s:2.9*k,cape:1,arm:0});const s=bk(pr(t,.7,1.2));if(s>0){shield(146,50,17*s,CY,1,.4);ringpulse(146,50,t-1,CY,40,1)}},
+ L:[[90,26,'ぼくが、{全部|ぜんぶ}{守|まも}る！','ผมจะปกป้องทั้งหมดเอง!',0,1.2,0,{b:-26}]]},
+{d:8,base:1,tr:2,nl:1},
+{d:6.8,tr:1,draw(t){rain(t,CY,.55,90,52);hills(62,16,4,.35);ground(71);orb(40,40,6,t*.4,RE,.55);path([[[36,34],[40,39],[38,42],[43,47]]],1,BK,1,1.6);
+ const k=eio(pr(t,1.6,3.6)),X=lerp(206,104,k);if(k>0){R(X-25,28,46,43,BK,k>=1?1:0);if(k>=1){hills(62,16,4,0)}umb(X-3,31,23,OR)}
+ for(let i=0;i<8;i++){const u=(t*1.4+i/8)%1;if(k>=1)D(X-26+(i%2)*46,32+u*36,CY,.9*(1-u))}
+ pico(84,71,t,t<3.9?'sad':'happy',{s:1.25});per(X+3,71,t,{...ST[1],s:1.1,flip:1,arm:'up',walk:k<1,m:'happy'});
+ [[126,0,.5],[146,2,.9]].forEach(([q,i,d])=>{const z=eio(pr(t,2.4+d,4.2+d));if(z>0)per(lerp(210,q,z),71,t,{...ST[i],s:1,i,flip:1,walk:z<1,m:'happy'})});const z=eio(pr(t,3.8,5.4));if(z>0)owl(lerp(210,168,z),71,t,{s:.95,look:-.6})},
+ L:[[100,47,'ひとりで、{悩|なや}まないで。','อย่ากลุ้มอยู่คนเดียวเลยนะ',0,3.7,0,{b:-34}]]},
+{d:6,tr:3,draw(t){stars(t,50,40);hills(60,14,4,.5);city(71,t,G,.45,8,12);ground(71);rays(96,34,t,GO,12,70,14,.12);orb(96,34,8,t);const k=eo(pr(t,.8,2.4));O(96,71,66*k,CY,1,2,Math.PI,TAU);O(96,71,62*k,CY,.45,1.2,Math.PI,TAU);if(k>=1)for(let i=0;i<20;i++){const a=Math.PI+((i/20+t*.08)%1)*Math.PI;D(96+Math.cos(a)*66,71+Math.sin(a)*66,WH,1)}
+ [[48,0],[64,1],[128,2],[144,3]].forEach(([x,i])=>{for(let j=0;j<6;j++){const u=(j/6+t*.6)%1;D(lerp(x,96,u),lerp(54,36,u),CY,.9*k*Math.sin(u*3.14))}per(x,71,t,{...ST[i],i,s:.9,arm:'both',m:'happy',hop:2})});pico(82,71,t,'happy',{s:.95,arm:'both'});owl(110,71,t,{s:.9});
+ for(let i=0;i<3;i++){const u=(t*.6+i/3)%1,a=-2.6+i*1.05;const r=lerp(100,68,Math.min(1,u*1.6));if(t>2.6&&u<.62)bug(96+Math.cos(a)*r,73+Math.sin(a)*r*.96,t+i,{s:.62});else if(t>2.6)burst(96+Math.cos(a)*67,71+Math.sin(a)*67,(u-.62)*2.4,RE,14,9,i)}},
+ L:[[96,50,'みんなで{守|まも}る「しくみ」','ระบบที่ทุกคนช่วยกันปกป้อง',CY,1.6]]}]);
+
+/* ---------- 5 ISMS: search the dark room first ---------- */
+mod(5,[
+{d:8,draw(t){room(70,G,.6);const it=[['server',30,60],['pc',64,30],['file',96,60],['phone',130,30],['usb',164,60]];R(50,37,28,1,G,.8);R(116,37,28,1,G,.8);[[12,56,12,14],[46,58,16,12],[110,60,14,10],[142,54,12,16],[176,60,12,10]].forEach(q=>{R(...q,BK,1);B(...q,G,.6);R(q[0]+q[2]/2-1,q[1],2,q[3],G,.35)});
+ const n=(t-.5)/1.3,i=cl(Math.floor(n),0,4),f=eio(cl((n-i)*1.8)),a=it[Math.max(0,i-1)],b=it[i];const TX=i===0?b[1]:lerp(a[1],b[1],f),TY=i===0?b[2]:lerp(a[2],b[2],f),PO=[9,47,79,112,146],PX=lerp(i?PO[i-1]:2,PO[i],f);
+ const an=Math.atan2(TY-60,TX-PX-9),len=Math.hypot(TX-PX-9,TY-60)+14;cone(PX+9,60,an,.26,len,GO,.3);C(TX,TY,11,GO,.24);
+ it.forEach(([m,x,y],j)=>{const k=pr(n,j+.5,j+.75),z=bk(k);I(m,x,y,k>0?GO:G,k>0?1:.22,k>0?2:1);if(k>0){O(x,y,12+Math.sin(t*3+j)*.7,GO,.5);ringpulse(x,y,(n-j-.6)*1.3,GO,26,1)}});
+ pico(PX,71,t,n>5?'happy':'brave',{s:.95,arm:'fwd',walk:f<1&&n<5&&n>0});const c=cl(Math.floor(n+.4),0,5);T(c+'/5',178,22,10,c===5?cD:WH,1)},
+ L:[[96,12,'{何|なに}を{守|まも}る？ まず、{全部|ぜんぶ}{探|さが}そう！','จะปกป้องอะไร? ก่อนอื่น หาให้ครบทุกอย่าง!',WH,.3]]},
+{d:14.5,base:1,tr:2,add(t){if(t<13.2)return;const k=pr(t,13.2,14.4),p=[[[178,66],[187,66],[187,75],[5,75],[5,66],[12,66]]];path(p,k,CY,.75,1.4);if(k>=1){for(let i=0;i<10;i++){const u=(t*.16+i/10)%1,L=[9,9,182,9,7],tot=216;let d=u*tot,P0=p[0],j=0;while(d>L[j]){d-=L[j];j++}const z=d/L[j];D(lerp(P0[j][0],P0[j+1][0],z),lerp(P0[j][1],P0[j+1][1],z),WH,1)}
+  const w=(t*1.1)%6;for(let i=0;i<5;i++)if(w>i&&w<i+1)O([24,60,96,132,168][i],50,15*(w-i)+4,GO,1-(w-i),1.5)}}}]);
+
+/* ---------- 6 CIA: a three-panel comic, then the balance ---------- */
+mod(6,[
+{d:12,draw(t){const X=[4,67,130],w=58,cs=[CY,cD,GO];X.forEach((x,i)=>{const u=t-i*3.8;if(u<=0)return;frame2(x,10,w,49,cs[i],eo(pr(u,0,.5)));if(u<.4)return;inBox(x+2,12,w-4,45,()=>{for(let a=x;a<x+w;a++){D(a,56,G,1);D(a,57,G,.6)}
+  if(i===0){const lk=ei(pr(u,1.7,2.1)),hit=u>2.1;R(x+10,42,30,14,G,.25);B(x+10,42,30,14,G,.8);I('mail',x+25,34,hit?CY:WH,1,2);const nx=u<2.2?lerp(74,55,eio(pr(u,.5,1.4))):lerp(55,82,eio(pr(u,2.6,3.2)));nil(x+nx,57,t,{s:1.35,look:-1.6,hurt:hit&&u<3.2});if(lk>0){I('lock',x+25,lerp(-12,32,lk),CY,1,3);ringpulse(x+25,33,u-2.1,CY,40,.8)}if(u>3)shield(x+25,33,17+Math.sin(t*3)*.6,CY,.7,.1)}
+  if(i===1){const bad=u>1.5&&u<2.5;frame2(x+10,20,38,20,bad?RE:cD);T(bad||(u>.9&&u<=1.5)?'10':'1000',x+(bad||(u>.9&&u<=1.5)?20:29),31,13,bad?RE:WH,1);R(x+28,41,2,15,G,.8);const bx=u<1.5?lerp(60,40,eio(pr(u,.4,1.1))):40;if(u<2.5)bug(x+bx,36,t,{s:.95});else bug(x+40+(u-2.5)*40,36-hop(u,2.5,3.3)*16,t,{s:.95,a:1-pr(u,2.8,3.3)});if(u>2.5){burst(x+38,30,u-2.5,cD,40,24);I('check',x+29,49,cD,bk(pr(u,2.7,3.1)),1)}pico(x+9,57,t,bad?'scared':'happy',{s:.6})}
+  if(i===2){const on=u>2.1;desk(x+24,57,32,12);mon(x+41,45,26,18,on?GO:G,t,(a,b,q,hh)=>{if(on){I('file',a+q/2,b+hh/2,GO,1,1)}else for(let j=0;j<8;j++){const z=j/8*TAU;D(a+q/2+Math.cos(z)*4,b+hh/2+Math.sin(z)*4,WH,((j-Math.floor(t*10))%8+8)%8/8)}});per(x+13,57,t,{...ST[2],s:.95,m:on?'happy':'scared',arm:on?'both':0,hop:on?2:0});if(u>1.6&&u<2.5){I('bolt',x+41,lerp(-6,28,ei(pr(u,1.6,2))),GO,1,2);R(x,10,w,48,GO,.35*(1-pr(u,2,2.5)))}}})})},
+ L:[[33,67,'{見|み}せない ＝ *{機密性|きみつせい}*','ไม่ให้คนอื่นเห็น',CY,2],[96,67,'{書|か}きかえさせない ＝ *{完全性|かんぜんせい}*','ไม่ให้ใครแอบแก้ข้อมูล',cD,6.2],[159,67,'いつでも{使|つか}える ＝ *{可用性|かようせい}*','ใช้งานได้ทุกเมื่อ',GO,9.8]]},
+{d:12,base:1,tr:5}]);
+
+/* ---------- 7 shadow IT: the shadow stands up ---------- */
+const SHP=[[0,-30],[6,-27],[8,-21],[6,-14],[13,-10],[15,14],[-15,14],[-13,-10],[-6,-14],[-8,-21],[-6,-27]],SHH=[[0,-37],[14,-31],[21,-18],[20,-6],[33,3],[42,14],[-42,14],[-33,3],[-20,-6],[-21,-18],[-14,-31]];
+mod(7,[
+{d:6.2,draw(t){room(70);winw(12,12,30,22,t,{moon:1});winw(152,12,26,22,t);O(128,18,7,G,1,1.4);Ln(128,18,128,13,WH,1);Ln(128,18,132,20,WH,1);const fl=t>3.1?Math.exp(-(t-3.1)*5):0;
+ per(80,64,t,{...ST[0],s:1.25,arm:t>1.6?'fwd':'type',m:t>3.3?'happy':'talk'});desk(58,70,78,15);mon(118,55,36,24,CY,t,(X,Y,w,hh)=>I('doc',X+w/2,Y+hh/2,CY,1,2));if(t>1.6){const k=bk(pr(t,1.6,2));I('phone',96,49,RE,1,k>.6?2:1);if(t>3.3){const u=pr(t,3.3,4.6);for(let i=0;i<16;i++){const v=cl(u*1.6-i*.04);if(v>0&&v<1)D(lerp(116,98,v),lerp(40,48,v)-Math.sin(v*3.14)*8+h(i,1)*3,GO,1)}if(u>=1)I('doc',96,47,GO,1)}}
+ if(fl>.02)R(0,0,W,78,WH,fl)},
+ L:[[78,35,'{自分|じぶん}のスマホで{撮|と}っちゃお。','ถ่ายด้วยมือถือตัวเองละกัน',0,.6,3,{b:0}],[78,35,'{便利|べんり}だし、いいよね？','สะดวกดี ไม่เป็นไรหรอกมั้ง?',0,3.8,0,{b:0}]]},
+{d:6.6,tr:1,draw(t){floor(71);C(122,36,46,GO,.2+.02*Math.sin(t*20));O(122,36,46,GO,.6,1.4);R(22,46,2,25,G,1);P([[17,46],[29,46],[26,38],[20,38]],GO,.95);const k=eio(pr(t,1.4,3.6)),z=1+.05*Math.sin(t*2);
+ const p=SHP.map(([x,y],i)=>[122+lerp(x,SHH[i][0],k)*z,56+lerp(y,SHH[i][1],k)*z*1.1]);P(p,BK,1);P(p,RE,.1*k);path([[...p,p[0]]],1,k>.5?RE:OR,.5+.5*k,1.5);
+ const e=pr(t,3.4,3.8)*((t%3)<.1?.2:1);if(e>0){P([[111,30],[119,34],[118,37],[112,35]],RE,e);P([[133,30],[125,34],[126,37],[132,35]],RE,e);path([[[113,42],[117,45],[122,44],[127,45],[131,42]]],pr(t,3.8,4.4),RE,1,1.4)}
+ const q=per(62,72,t,{...ST[0],s:1.3,arm:'fwd',m:t>3.8?'scared':'happy'});I('phone',78,53,RE,1,1);O(78,53,8+Math.sin(t*7),RE,.6);
+ if(t>3.8)for(let i=0;i<26;i++){const u=((t-3.8)*.9-i*.04);if(u>0&&u<1)D(lerp(80,120,u),lerp(50,40,u)-Math.sin(u*3.14)*12+Math.sin(i*2)*2,GO,1)}},
+ L:[[122,68,'シャドー ＝ *{影|かげ}*。{会社|かいしゃ}から{見|み}えない','Shadow = เงา บริษัทมองไม่เห็น',RE,3.8]]},
+{d:7,base:1,tr:2}]);
+
+/* ---------- 8 impostors: a stage, a detective ---------- */
+const imp=(x,i,y,t)=>{const b=Math.sin(t*2+i)*.6+y;P([[x-10,57],[x-7,38+y],[x+8,38+y],[x+11,57]],BK,1);P([[x-10,57],[x-7,38+y],[x+8,38+y],[x+11,57]],G,.34);path([[[x-10,57],[x-7,38+y],[x+8,38+y],[x+11,57]]],1,WH,.8);C(x,29+b,8,BK,1);C(x,29+b,7,CY,.35);O(x,29+b,8,CY,1);I('shield',x,29+b,CY,1)};
+mod(8,[
+{d:5.4,draw(t){floor(58);const X=[26,73,120,167],k=eio(pr(t,.3,1.6));for(let i=0;i<4;i++)P([[X[i]-3+Math.sin(t*1.5+i)*8,0],[X[i]+3+Math.sin(t*1.5+i)*8,0],[X[i]+18,58],[X[i]-18,58]],GO,.16*k);X.forEach((x,i)=>imp(x,i,-Math.abs(Math.sin(t*5+i))*2*pr(t,1.4,1.8),t));
+ const w=lerp(97,13,k);for(let y=0;y<58;y++)for(let x=0;x<w;x++){const f=Math.sin(x*(.5+.5*(1-w/97)*2)+Math.sin(y*.12)*.6),a=.42+.42*f;D(x,y,RE,a);D(W-1-x,y,RE,a)}for(let x=0;x<W;x++)for(let y=0;y<5+Math.abs(Math.sin(x*.16))*4;y++)D(x,y,RE,.8);
+ const q=eio(pr(t,2,3.1));pico(lerp(-20,96,q),76.5,t,'brave',{s:1.05,hat:'det',walk:q<1});lens(lerp(-10,109,q),64+Math.sin(t*3),4.4)},
+ L:[[32,20,'{私|わたし}がISMSです！','ฉันนี่แหละ ISMS!',0,1.7,3.2,{b:8}],[96,54,'{本物|ほんもの}は、だれだ？','ตัวจริงคือใครกันนะ?',0,3.3,0,{b:0}]]},
+{d:9.4,base:1,tr:1},
+{d:8,tr:5,draw(t){const X=[26,73,120,167];X.forEach((x,i)=>{const c=i===3?CY:OR;frame2(x-21,9,43,48,c,eo(pr(t,i*.18,.5+i*.18)));if(t<.5+i*.18)return;inBox(x-20,10,41,46,()=>{for(let a=x-20;a<x+21;a++)D(a,54,G,1);
+  if(i===0){const k=eio(.5+.5*Math.sin(t*1.1-1.4)),A0=[[-16,-14],[10,-4],[-12,8],[14,-12],[-4,12],[4,-14],[-14,2],[16,10]],A1=A0.map((_,j)=>[-16+j*4.6,-8]);const q=A0.map(([a,b],j)=>[x+lerp(a,A1[j][0],k),28+lerp(b,A1[j][1]+4,k)]);path([q],1,k>.8?cD:OR,1,1.6);q.forEach(([a,b])=>C(a,b,1.7,WH,1));I('gear',x-10,46+Math.sin(t*4)*.4,OR,1);I('gear',x+10,46-Math.sin(t*4)*.4,OR,1);if(k>.85)I('check',x,45,cD,1)}
+  if(i===1){per(x-8,54,t,{...ST[1],m:'talk',s:.95});R(x-13,34,2,3,WH,0);px(x-14,36.4,1.6,4,'#54d6e8');px(x-4,36.4,1.6,4,'#54d6e8');px(x-13,33.4,10,1,'#54d6e8');per(x+11,54,t,{h:'#6b4a8a',c:'#e0b25a',m:'happy',flip:1,s:.85});const n=(t*1.4)%7;for(let j=0;j<5;j++)I('star',x-16+j*8,19,n>j?GO:G,n>j?1:.3,.9)}
+  if(i===2){for(let j=0;j<5;j++){R(x-19+j*8,54-(j+1)*6,8,(j+1)*6,OR,.3);R(x-19+j*8,54-(j+1)*6,8,1,OR,1);T(String(j+1),x-15+j*8,51,5,WH,1)}const n=(t*.9)%6,s=Math.min(4,Math.floor(n)),f=n-s;per(x-15+Math.min(4,s)*8,54-(s+1)*6-hop(f,.6,1)*3,t,{...ST[0],s:.62,m:'happy',arm:s===4?'both':0})}
+  if(i===3){orb(x,28,5,t);shield(x,29,12,CY,1,.18);const u=(t*.8)%1,sd=Math.floor(t*.8)%2?1:-1;bug(x+sd*(u<.5?lerp(26,14,u*2):lerp(14,28,u*2-1)),30-hop(u,.5,1)*10,t,{s:.6});if(u>.5)ringpulse(x+sd*12,28,(u-.5)*1.2,CY,10,.6);pico(x,54,t,'brave',{s:.62})}})})},
+ L:Sc[7].L.map(([x,y,a,b,c],i)=>[x,64,a,b,c,.2+i*.18])}]);
+
+/* ---------- 9 the wall, the lab, the attack, the idea ---------- */
+mod(9,[
+{d:6.6,draw(t){const k=pr(t,0,5);C(38,lerp(34,64,k),11,OR,.9);for(let i=1;i<5;i++)O(38,lerp(34,64,k),11+i*5,OR,.42-i*.08);haze(t,.5,OR);hills(62,16,1,.75);ground(71);orb(172,40,6,t);
+ for(let r=0;r<12;r++){const q=pr(t,.3+r*.27,.62+r*.27);if(q<=0)continue;const y=67-r*4-(1-ei(q))*30;for(let a=0;a<2;a++){const x=112+a*7-(r%2)*3;inBox(112,0,15,72,()=>{R(x,y,6,3,WH,.75);R(x+7*2-(a?14:0),y,0,3,WH,.5)});}R(r%2?123:112,y,r%2?3:0,3,WH,.75);if(q>=1&&t<.9+r*.27)for(let i=0;i<5;i++)D(112+h(i,r)*14,y+3-h(i,9)*3,G,.8)}
+ const w=t<4;pico(w?100:lerp(100,148,eio(pr(t,4,4.8))),71,t,w?'brave':'happy',{s:1,hat:'helmet',arm:w&&Math.sin(t*12)>0?'up':0,walk:!w&&t<4.8});if(t>4.8){R(158,63,5,5,BK,1);I('cup',161,64,WH,1);steam(160,60,t)}},
+ L:[[148,49,'{高|たか}い{壁|かべ}！ これで{安心|あんしん}！','กำแพงสูงขนาดนี้ อุ่นใจได้แล้ว!',0,4.9,0,{b:0}]]},
+{d:6.2,tr:4,draw(t){for(let i=0;i<12;i++)for(let y=0;y<70;y+=2)D(i*17+2,y,VI,.24);floor(71,VI);for(let j=0;j<62;j++){const a=j*.24+t*2,x1=26+Math.sin(a)*10,x2=26-Math.sin(a)*10;D(x1,6+j,VI,.6+.4*Math.cos(a));D(x2,6+j,RE,.6-.4*Math.cos(a));if(j%5===0)for(let q=0;q<=6;q++)D(lerp(x1,x2,q/6),6+j,WH,.5)}
+ const ev=pr(t,2.4,4.4),X=92,Y=42;C(X,Y,24,BK,1);disc(X+.5,Y+.5,23,()=>{for(let x=X-24;x<X+25;x++)for(let y=Math.round(Y-8+Math.sin(x*.3+t*4)*1.5);y<Y+25;y++)D(x,y,VI,.4+.12*Math.sin(x*.5+y*.4+t*3));for(let i=0;i<16;i++){const u=(t*.7+i/16)%1;C(X-18+h(i,1)*36,Y+22-u*30,1.3,WH,.9*(1-u))}});O(X,Y,24,WH,1,1.6);R(X-7,6,2,14,WH,1);R(X+6,6,2,14,WH,1);R(X-9,5,19,2,WH,1);O(X,Y,24+ev*6+Math.sin(t*20)*ev*1.5,VI,ev);
+ flame(X,73,1.3,t);const s=ev<.5?lerp(1.1,1.7,ev*2):lerp(1.5,2.4,ev*2-1);bug(X+Math.sin(t*3)*2,Y+(ev<.5?6:12)+Math.sin(t*4)*2,t*(1+ev),{big:ev>=.5,s});nil(158,73,t,{s:1.5,look:-1.4});if(t>4.4){R(0,0,W,78,VI,.5*Math.exp(-(t-4.4)*4));rays(X,Y,t,VI,28,90,12,.2)}},
+ L:[[96,73,'','',VI,9],[150,34,'もっと、{強|つよ}くなれ…','จงแข็งแกร่งขึ้นอีก...',0,1,3.9,{b:0,n:1}],[150,34,'{進化|しんか}{完了|かんりょう}！','วิวัฒนาการเสร็จสมบูรณ์!',0,4.5,0,{b:0,n:1}]].filter(l=>l[2])},
+{d:9.4,base:1,tr:2},
+{d:7,tr:1,draw(t){stars(t,60,46);hills(60,18,1,.4);ground(71);for(let i=0;i<26;i++){const x=70+h(i,1)*84,s=3+h(i,2)*6;R(x,71-s*.7,s,s*.7,BK,1);B(x,71-s*.7,s+1,s*.7+1,G,.8)}for(let i=0;i<14;i++){const u=(t*.2+i/14)%1;C(80+h(i,3)*70+Math.sin(u*4)*4,66-u*40,1+u*3,G,.4*(1-u))}
+ const k=eio(pr(t,1.8,3.8)),y=lerp(66,36,k);if(k>0){rays(116,y,t,GO,24,64,12,.16*k);inBox(60,0,132,71,()=>wheel(116,y,16,t*(.2+k*1.1)-1.57,.3+.7*k,-1,10))}else inBox(60,0,132,71,()=>wheel(116,66,16,-.6,.3,-1,10));
+ pico(46,71,t,k<.3?'sad':'happy',{s:1.2,look:k>.1?.8:0,arm:k>=1?'both':0});for(let i=0;i<12;i++){const u=(t*.6+i/12)%1;D(116+(h(i,4)-.5)*50,68-u*40,[cP,cD,cC,cA][i%4],k*(1-u))}},
+ L:[[46,46,'{一回|いっかい}で{終|お}わらない。{回|まわ}し{続|つづ}けるんだ！','ไม่จบแค่ครั้งเดียว ต้องหมุนต่อไปเรื่อยๆ!',0,3.9,0,{b:-14}]]}]);
+
+/* ---------- 10 PDCA is like cooking curry ---------- */
+mod(10,[
+{d:15,draw(t){const X=[3,50,97,144],cs=[cP,cD,cC,cA];X.forEach((x,i)=>{const u=t-.3-i*3.5;if(u<=0)return;const on=u<3.5||t>14;frame2(x,12,45,47,cs[i],eo(pr(u,0,.4)));if(u<.4)return;T('PDCA'[i],x+7,20,on?12:10,cs[i],1);inBox(x+1,13,43,45,()=>{for(let a=x;a<x+45;a++)D(a,56,G,1);
+  const pot=(cx,c=OR)=>{R(cx-10,42,21,11,BK,1);R(cx-10,42,21,11,G,.4);B(cx-10,42,21,11,WH,1);R(cx-13,44,3,2,WH,1);R(cx+11,44,3,2,WH,1);R(cx-9,43,19,2,c,1)};
+  if(i===0){pico(x+12,56,t,'idle',{s:.85,hat:'chef',look:.8});sheet(x+24,18,17,30,pr(u,.6,2.6),cP);['carrot','drop','cup'].forEach((n,j)=>{const z=bk(pr(u,1+j*.5,1.4+j*.5));I(n,x+16+0*j,30-j*0,OR,0);if(z>0)I(n,[x+8,x+16,x+20][j],[33,28,20][j]+Math.sin(t*3+j)*.8,[OR,CY,WH][j],z)})}
+  if(i===1){flame(x+29,58,1,t);pot(x+29);const a=Math.sin(t*4);Ln(x+29+a*4,44,x+25+a*2,31,WH,1,1.6);steam(x+29,40,t,WH,12);pico(x+11,56,t,'brave',{s:.85,hat:'chef',arm:'fwd'});for(let j=0;j<4;j++){const z=(u*.9+j/4)%1;if(u<2.6)I(j%2?'carrot':'drop',x+22+j*5,14+z*26,j%2?OR:CY,Math.sin(z*3.14),.8)}}
+  if(i===2){const hot=u>1.5;pot(x+33);pico(x+14,56,t,hot?'scared':'idle',{s:1.05,hat:'chef',arm:u<1.5?'fwd':'both'});if(hot){flame(x+26,42,.9,t);flame(x+30,36,.7,t+1);for(let j=0;j<6;j++){const z=(t*1.4+j/6)%1;D(x+4+h(j,1)*18,28-z*10,RE,1-z)}}else{Ln(x+22,46,x+30,44,WH,1,1.4)}}
+  if(i===3){pot(x+32,u>1.7?GO:OR);const ti=u>.5&&u<2;pico(x+12,56,t,u>1.9?'happy':'brave',{s:.9,hat:'chef',arm:ti?'fwd':u>1.9?'both':0});if(ti){I('cup',x+27,32,GO,1);for(let j=0;j<8;j++){const z=(t*2+j/8)%1;D(x+31+z*2,34+z*9,GO,1)}}if(u>2){[0,1,2].forEach(j=>I('star',x+22+j*9,30-Math.abs(Math.sin(t*3+j))*4,GO,bk(pr(u,2+j*.15,2.4+j*.15)),1));steam(x+32,40,t,GO,8)}}})})},
+ L:[[96,6,'たとえば、カレー{作|づく}り','ลองนึกถึงการทำแกงกะหรี่',WH,.1],[25.5,67,'{作|つく}り{方|かた}を{決|き}める','กำหนดสูตร',cP,1],[72.5,67,'そのとおりに{作|つく}る','ทำตามสูตรนั้น',cD,4.4],[119.5,67,'{味見|あじみ}…{辛|から}い！','ชิมดู...เผ็ด!',cC,8.8],[166.5,67,'{味|あじ}を{直|なお}す','ปรับรสให้ดีขึ้น',cA,11.6]]},
+{d:9.5,base:1,tr:2,pre(t){const a=t*.42-2.6;for(const [o,m] of [[0,0],[Math.PI,1]]){const x=96+Math.cos(a+o)*88,y=60+Math.sin(a+o)*52;if(y<60){if(m){moon(x,y,6,.9)}else{C(x,y,7,GO,.9);for(let i=0;i<10;i++){const b=i/10*TAU+t;D(x+Math.cos(b)*11,y+Math.sin(b)*11,GO,.9)}}}}}}]);
+
+/* ---------- 11 Plan: around the table ---------- */
+const HOLO=(x,y,s,rot)=>CAS.map(l=>l.map(([a,b])=>[x+(a-96)*s*rot,y+(b-70)*s]));
+mod(11,[
+{d:7.4,draw(t){room(70,cP,.8);winw(12,12,24,20,t,{moon:1});winw(156,12,24,20,t);const rot=Math.cos(t*.9);for(let i=0;i<10;i++){const u=(t*.5+i/10)%1;D(66+h(i,1)*60,54-u*44,cP,.9*(1-u))}P([[74,56],[118,56],[134,8],[58,8]],cP,.12);path(HOLO(96,50,.72,rot),1,cP,1,1.4);
+ per(38,70,t,{...ST[3],s:1.2,i:3,m:t<2.6?'talk':'idle'});per(62,67,t,{...ST[1],s:1.1,i:1,m:t>5?'happy':'idle'});pico(130,67,t,t>5?'happy':'idle',{s:1,arm:t>5?'up':0});owl(156,65,t,{s:1.15,look:-.6});
+ const p=[];for(let i=0;i<24;i++)p.push([96+Math.cos(i/24*TAU)*72,63+Math.sin(i/24*TAU)*7]);erase(24,60,144,17);P(p,BK,1);P(p,cP,.3);path([[...p,p[0]]],1,WH,1,1.5);R(92,68,9,8,cP,.7);sheet(82,59,28,6,1,WH)},
+ L:[[40,43,'{何|なに}を{守|まも}る？','จะปกป้องอะไร?',0,.5,2.7,{b:-4}],[156,45,'どうやって{守|まも}る？','จะปกป้องด้วยวิธีไหน?',0,2.8,5,{b:0}],[130,47,'よし、{設計図|せっけいず}を{描|か}こう！','ดีล่ะ มาวาดพิมพ์เขียวกัน!',0,5.1,0,{b:0}]]},
+{d:7.6,tr:5,draw(t){B(14,8,164,66,cP,.5);const X=[46,96,146];X.forEach((x,i)=>{const k=bk(pr(t,.4+i*.6,.8+i*.6)),m=bk(pr(t,3+i*.8,3.4+i*.8));if(k>0){frame2(x-13,10,27,17,RE,cl(k));if(i===0)bug(x+.5,23,t,{s:.95,a:cl(k)});else I(['','hook','bolt'][i],x+(i===1?4:0),18.5,RE,1,i===1?1:1.4);if(i===1)I('mail',x-3,19,WH,1)}
+  if(m>0){for(let j=0;j<4;j++)D(x,37+((t*7+j*1.6)%5),WH,1);frame2(x-13,44,27,17,CY,cl(m));if(i===0)shield(x,52,5.6,CY,1,.5);if(i===1){I('bulb',x-5,52,GO,1);I('person',x+5,52,CY,1)}if(i===2){B(x-7,48,13,8,CY,1);R(x+6,50,2,4,CY,1);R(x-5,50,9*(.3+.7*((t*.7)%1)),4,cD,1)}ringpulse(x,52,t-3.3-i*.8,CY,20,.9)}});pico(24,73,t,t>5?'happy':'brave',{s:.8,arm:Math.sin(t*2)>0?'fwd':0,look:.6});owl(169,73,t,{s:.85,look:-.6})},
+ L:[[46,32,'ウイルス','ไวรัส',RE,.7],[96,32,'だましメール','อีเมลหลอกลวง',RE,1.3],[146,32,'{停電|ていでん}','ไฟดับ',RE,1.9],[46,67,'{対策|たいさく}ソフト','ซอฟต์แวร์ป้องกัน',CY,3.4],[96,67,'{社員|しゃいん}の{教育|きょういく}','อบรมพนักงาน',CY,4.2],[146,67,'{予備|よび}の{電源|でんげん}','ไฟสำรอง',CY,5]]},
+{d:8,base:1,tr:1}]);
+
+/* ---------- 12 Do: build, teach, practise ---------- */
+const chalkBoard=(x,y,w,hh)=>{R(x,y,w,hh,BK,1);R(x,y,w,hh,'80,190,140',.17);B(x,y,w,hh,'214,160,96',1);B(x+1,y+1,w-2,hh-2,'214,160,96',.6);R(x-2,y+hh,w+4,2,'214,160,96',.95)};
+mod(12,[
+{d:5.6,base:1,nl:1,add(t){R(146,14,2,57,OR,.9);R(96,14,64,2,OR,.9);for(let i=0;i<14;i++)D(147+(i%2),16+i*4,WH,.5);const sw=Math.sin(t*1.8)*18,x=108+sw,y=20+6*Math.sin(t*1.1);Ln(x,16,x,y+4,WH,.8,1);R(x-4,y+4,9,4,cD,1);
+ for(let i=0;i<4;i++){const u=(t*.24+i/4)%1,X=lerp(196,132,u);per(X,72,t,{...ST[i],i,s:.72,walk:1,flip:1,arm:'carry',hat:1,m:'happy'});px(X-3.4,72-21.2*.72-2.8-Math.abs(Math.sin(t*10+i))*.5,7,2.8,'#e0b27a')}
+ for(let i=0;i<2;i++){const y2=71-((t*7+i*16)%30);per(57,y2,t,{...ST[i+1],i,s:.6,hat:1,back:1,arm:'both'})}for(let y=40;y<71;y+=3)R(54,y,7,1,OR,.8);R(54,38,1,33,OR,.8);R(60,38,1,33,OR,.8)}},
+{d:6.8,tr:5,draw(t){const z=eio(pr(t,5.1,6.8));cam(lerp(96,94,z),lerp(39,27,z),1+z*1.5);room(62);winw(6,10,26,24,t,{day:1});chalkBoard(44,7,102,38);O(168,16,7,WH,1,1.5);Ln(168,16,168,11,WH,1);Ln(168,16,168+Math.cos(t*.6)*4,16+Math.sin(t*.6)*4,WH,1);
+ inBox(46,9,98,34,()=>{const k=pr(t,.8,4.4);I('mail',66,22,WH,pr(k,0,.2),2);I('hook',80,16,OR,pr(k,.15,.3),2);for(let i=0;i<3;i++)R(100,15+i*6,36*pr(k,.3+i*.2,.5+i*.2),1,WH,.95);R(54,36,80*pr(k,.8,1),1,GO,1)});
+ per(158,63,t,{h:'#5b4636',c:'#c96a5a',glass:1,s:1.25,flip:1,arm:'fwd',m:'talk'});px(142,49.5,8,.8,'#d8a86a');pico(28,63,t,'happy',{s:.95,arm:Math.sin(t*2)>.3?'fwd':0});
+ for(let i=0;i<5;i++){const x=22+i*37,q=ST[[0,1,2,1,3][i]];R(x-12,66,25,2,G,1);per(x,85,t,{...q,i,s:1.35,back:1,arm:i===2&&t>2.4&&t<4.6?'up':0})}},
+ L:[[158,34,'みんな、よく{見|み}てね。','ทุกคน ดูให้ดีนะคะ',0,.5,4.4,{b:6}]]},
+{d:8,tr:1,draw(t){R(0,0,W,78,'80,190,140',.16);for(let i=0;i<60;i++){const x=h(i,1)*W,y=h(i,2)*76;R(x,y,3+h(i,3)*7,1,WH,.24)}B(4,8,184,66,'214,160,96',1);B(5,9,182,64,'214,160,96',.6);
+ const k=pr(t,.3,1.6);inBox(30,12,50*k,38,()=>{I('mail',50,32,WH,1,3);I('hook',72,24,OR,1,3);bug(50,38,t,{s:.9})});const x1=pr(t,1.7,2),x2=pr(t,2,2.3);if(x1>0)Ln(32,18,32+40*x1,18+30*x1,RE,1,3);if(x2>0)Ln(72,18,72-40*x2,18+30*x2,RE,1,3);
+ const q=pr(t,3.6,4.8);inBox(106,12,72*q,38,()=>{I('person',120,34,WH,1,2);I('person',164,34,cD,1,2);for(let i=0;i<9;i++)D(130+((t*14+i*3)%26),33,WH,1);I('bang',142,24,GO,.7+.3*Math.sin(t*7),2)});if(t>5)path([[[103,12],[181,12],[181,51],[103,51],[103,12]]],pr(t,5,5.8),cD,.95,2.4);
+ // the hand with the chalk
+ const hx=t<1.7?lerp(34,84,k):t<2.4?(t<2?32+40*x1:72-40*x2):t<3.5?lerp(40,106,eio(pr(t,2.5,3.5))):lerp(106,182,q),hy=t<1.7?32+Math.sin(t*22)*9:t<2.4?(t<2?18+30*x1:18+30*x2):34+(t>3.6&&t<4.8?Math.sin(t*22)*8:0);if(t<5.4){px(hx,hy,1.6,5,'#fff');px(hx+.6,hy+4,7,6,'#ffd9b0');px(hx+4,hy+9,6,14,'#c96a5a');spark(hx,hy,t,WH,8,5)}
+ for(let i=0;i<16;i++){const u=(t*.5+i/16)%1;D(20+h(i,5)*150,50+u*20,WH,.5*(1-u))}},
+ L:[[52,58,'✕ {知|し}らないメールは、{開|ひら}かない','ไม่เปิดเมลที่ไม่รู้จัก',WH,2.4,0,{ck:1}],[142,58,'○ すぐに{報告|ほうこく}する','รีบรายงานทันที',WH,5.1,0,{ck:1}]]},
+{d:5.6,tr:3,draw(t){R(0,60,W,2,G,.6);for(let y=0;y<78;y+=4)for(let x=(y/4%2)*4;x<W;x+=8)D(x,y,cD,.28);[[34,0],[96,1],[158,2]].forEach(([x,i])=>{const u=t-1.5-i*.55,on=u>0;if(on){rays(x,20,t,GO,8,24,10,.3);I('bulb',x,20-hop(u,0,.4)*4,GO,1,2);ringpulse(x,20,u,GO,26,.8)}else T('?',x+Math.sin(t*3+i)*2,20,14,WH,.9);bust(x,81,t,{...ST[i],i,s:1.75,m:on?'happy':'think'})})},
+ L:[[79,36,'なるほど！','อ๋อ อย่างนี้นี่เอง!',0,2.9,0,{b:-13}]]},
+{d:7,tr:5,draw(t){room(70);const ok=t>4.4;desk(20,70,150,14);mon(70,56,70,44,ok?cD:RE,t,(X,Y,w,hh)=>{if(!ok){I('mail',X+w/2,Y+hh/2,RE,1,3)}else{I('shield',X+w/2,Y+hh/2,cD,1,3)}});if(!ok){bug(70+Math.sin(t*2)*4,38+Math.sin(t*3)*2,t,{s:1.3});O(70,32,18+Math.sin(t*8)*2,RE,.7)}else{burst(70,32,t-4.4,cD,60,44);ringpulse(70,32,t-4.4,cD,60,1)}
+ per(130,66,t,{...ST[0],s:1.6,flip:1,m:ok?'happy':t<2.4?'scared':'talk',arm:t>2.4&&!ok?'up':ok?'both':'type'});desk(112,70,60,13);const k=eio(pr(t,3,4.2));if(k>0)pico(lerp(210,164,k),71,t,ok?'happy':'brave',{s:1.05,walk:k<1})},
+ L:[[128,30,'あっ、{怪|あや}しいメール！','อ๊ะ เมลน่าสงสัย!',0,.8,2.4,{b:4}],[128,30,'{報告|ほうこく}します！','ขอรายงานครับ!',0,2.6,4.4,{b:4}],[128,30,'{守|まも}れた！','ป้องกันได้แล้ว!',0,4.8,0,{b:4}]]},
+{d:5,base:1,t0:5,tr:1,add(t){[[70,34,0],[122,34,1]].forEach(([x,y,i])=>per(x,y,t,{...ST[i],i,s:.66,arm:'wave',m:'happy',hop:1.6}))}}]);
+
+/* ---------- 13 Check: the owl walks the corridor ---------- */
+const BRW=(k=1)=>layer('bigwall'+k,1,()=>{for(let y=0;y<78;y++)for(let x=0;x<W;x++){const r=Math.floor(y/9),e=(y%9===0)||((x+(r%2)*10)%20===0);D(x,y,G,e?0:(.34+.26*h(Math.floor((x+(r%2)*10)/20),r))*k)}});
+mod(13,[
+{d:7,draw(t){room(70,cC,.8);const X=[34,92,150],ox=lerp(6,164,pr(t,.4,6.4));C(ox+12,50,22,GO,.16);C(ox+12,50,13,GO,.22);
+ R(22,26,24,44,BK,1);B(22,26,24,44,WH,.95);B(25,29,18,18,G,.6);C(41,51,1.4,GO,1);I('lock',34,38,CY,1);R(91,8,2,8,G,1);I('cam',92,20,CY,1,2);cone(98,20,.9+Math.sin(t*1.4)*.3,.3,46,CY,.16);rack(138,70,44,t);rack(152,70,44,t+2);
+ X.forEach((x,i)=>{const k=bk(pr(t,1.5+i*2,1.9+i*2));if(k>0){I('check',x,14+(i===1?22:0),cD,1,k>.7?2:1);ringpulse(x,14+(i===1?22:0),t-1.6-i*2,cD,18,.9)}});
+ owl(ox,71,t,{s:1.15,look:.6});R(ox+11,50,3,1,WH,1);C(ox+12,54,2.6,GO,1);B(ox+9,51,7,7,GO,.9);sheet(ox-19,46,11,15,.99,WH)},
+ L:[[62,40,'{本当|ほんとう}に、{守|まも}れているかな？','ป้องกันได้จริงหรือเปล่านะ?',0,1.8,4.6,{b:-12,f:u=>[lerp(6,164,pr(u+1.8,.4,6.4)),45]}]]},
+{d:6.4,tr:1,draw(t){BRW();const cr=[[[116,10],[110,20],[118,28],[108,38],[116,48],[106,60],[112,70]],[[118,28],[132,34],[138,30]],[[108,38],[94,42],[90,50]],[[116,48],[128,56]]];const f=eio(pr(t,.6,2.6)),lx=lerp(26,112,f)+Math.sin(t*2)*1.5,ly=lerp(26,38,f)+Math.cos(t*1.7)*1.5;path(cr,1,BK,1,3.4);
+ C(lx,ly,21,BK,1);disc(lx+.5,ly+.5,20.5,()=>{for(let y=ly-21;y<ly+21;y++)for(let x=lx-21;x<lx+21;x++){const X=Math.floor((x-lx)/1.7+lx),Y=Math.floor((y-ly)/1.7+ly),r=Math.floor(Y/9);if(!(Y%9===0||(X+(r%2)*10)%20===0))D(x,y,cC,.42)}
+ path(cr.map(l=>l.map(([a,b])=>[lx+(a-lx)*1.7,ly+(b-ly)*1.7])),1,t>2.6?RE:BK,1,4.6);});if(t>2.8)[[-3,-6],[4,7],[-7,10]].forEach(([a,b],i)=>{const o=(t*1.3+i)%2.6<2.3?1:0;R(lx+a,ly+b,1.6,2,WH,o);R(lx+a+3.4,ly+b,1.6,2,WH,o)});lens(lx,ly,21,'#ffd257');if(t>2.7)ringpulse(lx,ly,(t-2.7)%1.8,RE,44,1.5)},
+ L:[[40,63,'{小|ちい}さなヒビ…ここから{入|はい}られる！','รอยร้าวเล็กๆ... มันเข้ามาทางนี้ได้!',RE,3]]},
+{d:6.4,tr:5,draw(t){room(70,cC,.8);const k=eio(pr(t,.8,2));owl(44,71,t,{s:1.7,look:.8});const X=lerp(66,96,k),Y=34-Math.sin(k*3.14)*8;sheet(X-15,Y-14,31,34,1,WH);path([[[X-6,Y+8],[X-2,Y+3],[X-4,Y-2],[X+2,Y-7]]],1,RE,1,2);O(X-1,Y,10,RE,.6+.4*Math.sin(t*6),1.5);
+ per(146,71,t,{...ST[3],s:1.7,flip:1,m:t<2.4?'scared':'talk',arm:t>1.7?'fwd':0});per(176,71,t,{...ST[0],s:1.35,flip:1,m:t>3.6?'happy':'scared'});if(t>3.8)I('check',116,56,cD,1,2)},
+ L:[[46,42,'{隠|かく}さず{報告|ほうこく}します。','ขอรายงานตามจริง ไม่ปกปิด',0,.5,2.7,{b:-10}],[144,34,'ありがとう。すぐ{直|なお}そう！','ขอบคุณนะ รีบแก้กันเถอะ!',0,2.9,0,{b:0}]]},
+{d:7,base:1,tr:1}]);
+
+/* ---------- 14 Act: find the cause, repair, get stronger ---------- */
+const CRK=[[[67,47],[70,51],[68,54],[72,58],[70,62],[73,66]],[[72,58],[76,60]]];
+mod(14,[
+{d:6.8,draw(t){room(70,cA,.8);chalkBoard(58,8,76,42);inBox(60,10,72,38,()=>{if(t<3.4){BRW(.7);path([[[92,12],[98,20],[92,28],[100,36],[95,46]],[[92,28],[82,32]],[[100,36],[110,40]]],1,RE,1,2.4)}else{const k=pr(t,3.5,5.2);I('doc',84,28,WH,1,3);for(let i=0;i<8;i++)D(98+((t*16+i*2)%10),28,WH,1);I('doc',118,28,cA,bk(pr(t,3.9,4.3)),3);I('star',126,18,GO,bk(pr(t,4.5,4.9)),1.4)}});
+ per(32,71,t,{...ST[2],s:1.35,m:t<3.2?'talk':'happy'});per(162,71,t,{...ST[1],s:1.35,flip:1,m:t>3.4?'happy':'idle'});pico(97,71,t,t>3.2?'happy':'idle',{s:1,arm:t>3.2?'up':0});if(t>3.2){I('bulb',116,58,GO,1,1);rays(116,58,t,GO,6,15,8,.4)}else[0,1,2].forEach(i=>T('?',137+i*7,54-Math.abs(Math.sin(t*3+i))*5,9,OR,.9))},
+ L:[[34,41,'なぜ、ヒビができた？','ทำไมถึงเกิดรอยร้าว?',0,.5,3.2,{b:-6}],[160,41,'やり{方|かた}を{変|か}えよう！','เปลี่ยนวิธีทำกันเถอะ!',0,3.5,0,{b:6}]]},
+{d:4.8,tr:4,draw(t){BRW(.8);const cr=[[[126,8],[120,20],[130,30],[118,42],[126,54],[118,70]],[[130,30],[146,36]],[[118,42],[106,48]]],k=pr(t,.4,4.2);path(cr,1,RE,1,3);const tip=path(cr,k,cA,1,5);path(cr,k,WH,.6,1.4);C(tip[0],tip[1],3+Math.sin(t*40),WH,1);spark(tip[0],tip[1],t,GO,44,26);C(tip[0],tip[1],16,GO,.16+.08*Math.sin(t*37));
+ pico(62,80,t,'brave',{s:2.7,hat:'mask'});const a=[92,52];o2.save();o2.strokeStyle='#c9c6b8';o2.lineWidth=U*2.4;o2.beginPath();o2.moveTo(X2(80),Y2(66));o2.lineTo(X2(a[0]),Y2(a[1]));o2.lineTo(X2(tip[0]-4),Y2(tip[1]+1));o2.stroke();o2.restore()}},
+{d:9.6,base:1,tr:1,add(t){if(t<3.8)[[112,0],[126,1],[140,2],[154,3]].forEach(([x,i])=>{per(x+22,72,t,{...ST[i],i,s:.72,flip:1,arm:'fwd',m:'happy',a:1-pr(t,3.4,3.8)});const u=((t*1.4+i*.25)%1);px(x+22-6-u*14,72-7.4-Math.sin(u*3.14)*3,3.4,2.2,'#e0b27a')});const k=bk(pr(t,6.4,6.8));if(k>0){T('Lv.2',170,49,9*k,GO,1);ringpulse(170,49,t-6.5,GO,26,1)}}}]);
+
+/* ---------- 15 scope: a house, then the company ---------- */
+mod(15,[
+{d:10,base:1,L:[[150,34,'{全部|ぜんぶ}は、{無理|むり}〜！','ทำทั้งหมดไม่ไหวหรอก~!',0,.7,3.3,{b:0,f:u=>[96+Math.sin((u+.7)*2.2)*58,30]}],[172,56,'まず、ここだけ！','เอาตรงนี้ก่อน!',0,4,6,{b:-4}]]},
+{d:8,tr:5,draw(t){stars(t,30,14);ground(71);R(34,10,124,61,BK,1);B(34,10,124,61,G,1);for(const y of [30,50])R(34,y,124,1,G,.95);R(96,10,1,61,G,.95);R(60,5,1,5,G,.9);R(130,3,1,7,G,.9);C(130,3,1.2,RE,.5+.5*Math.sin(t*4));
+ const k=pr(t,1.6,3.4),ok=t>3.4,d=ok?.5:1;for(let i=0;i<6;i++){const x=34+(i%2)*62,y=10+Math.floor(i/2)*20,ins=i===1||i===3;const a=ins?1:d;if(i===3){rack(x+38,y+19,14,t,ok?CY:G,a);rack(x+48,y+19,14,t+3,ok?CY:G,a)}else if(i===4){R(x+30,y+14,22,1,G,a);I('cup',x+36,y+10,G,a);I('cup',x+46,y+10,G,a)}else{R(x+34,y+13,18,1,G,a);R(x+36,y+14,1,5,G,.6*a);R(x+50,y+14,1,5,G,.6*a);I('pc',x+43,y+9,ok&&ins?CY:G,a)}
+  if(i!==3)per(x+27,y+19.6,t,{...ST[i%4],i,s:.56,m:ok&&ins?'happy':'idle',a:ins?1:lerp(1,.45,ok?1:0)});else pico(x+30,y+19.6,t,'happy',{s:.55})}
+ if(k>0){const tip=path([[[96,9],[159,9],[159,51],[96,51],[96,9]]],k,CY,1,2.6);if(k<1)C(tip[0],tip[1],2.6,WH,1);else{R(97,10,61,40,CY,.12);ringpulse(128,30,t-3.4,CY,80,1.3)}}
+ if(ok)for(let i=0;i<3;i++){const u=(t*.55+i/3)%1,y=24+i*10;const x=u<.5?lerp(200,164,u*2):lerp(164,198,u*2-1);bug(x,y-hop(u,.5,1)*8,t+i,{s:.66,a:u<.5?1:2-u*2});if(u>.5)ringpulse(160,y-3,(u-.5)*1.6,CY,10,.6)}},
+ L:[[46,16,'{営業部|えいぎょうぶ}','ฝ่ายขาย',G,.3],[108,16,'{人事部|じんじぶ}','ฝ่ายบุคคล',WH,.5],[46,36,'{会議室|かいぎしつ}','ห้องประชุม',G,.7],[109,36,'サーバ{室|しつ}','ห้องเซิร์ฟเวอร์',WH,.9],[46,56,'{食堂|しょくどう}','โรงอาหาร',G,1.1],[108,57,'{受付|うけつけ}','แผนกต้อนรับ',G,1.3],[15,30,'','',CY,99],[96,3.5,'','',CY,99]].filter(l=>l[2]).concat([[20,24,'この{線|せん}の{中|なか}が','ภายในเส้นนี้คือ',CY,3.6],[20,36,'{適用範囲|てきようはんい}','ขอบเขตการใช้',CY,4]])}]);
+
+/* ---------- 16 order: the train ---------- */
+const train=(x,y,s,t,o={})=>{const q=(a,b,w,hh,c)=>px(x+a*s,y+b*s,w*s,hh*s,c),by=Math.sin(t*16)*.15;q(-40,-24+by,80,20,'#e8e6da');q(-40,-10+by,80,3,'#f28e52');q(-38,-26+by,76,2.4,'#b9b6a6');for(let i=0;i<4;i++){q(-34+i*17,-21+by,13,9,'#17222e')}q(37,-14+by,4,4,'#ffd257');for(const w of [-30,-18,18,30]){q(w-3,-4,6,4,'#35426a');q(w-1+Math.cos(t*12)*1.4,-2.6,1.4,1.4,'#c9c6b8')}};
+mod(16,[
+{d:6,draw(t){stars(t,40,30);cloud(40+t*2,14,1.2,G,.4);R(0,20,W,1,G,.9);for(let x=8;x<W;x+=34)R(x,21,1,30,G,.8);for(let i=0;i<24;i++)D(i*8,17,GO,.6);const k=eo(pr(t,.2,2.4)),X=lerp(-90,96,k);R(0,64,W,2,G,1);for(let i=0;i<W;i+=6)R(i,66,3,1,G,.7);floor(69);
+ train(X,64,1.12,t*(k<1?1:.001));[[-26,'p'],[-8,0],[11,1]].forEach(([a,w],i)=>{if(w==='p'){o2.save();o2.beginPath();o2.rect(X2(X-37),Y2(40),15*U,11*U);o2.clip();pico(X-29.6,58,t,'happy',{s:.8,hat:'cap'});o2.restore()}});
+ [[136,1],[152,2],[168,3]].forEach(([x,i])=>per(x,76,t,{...ST[i],i,s:1.05,m:k>=1?'happy':'idle',arm:k>=1&&i===1?'wave':0}));frame2(108,20,48,13,CY)},
+ L:[[132,26.5,'① {適用範囲|てきようはんい}','สถานีที่ 1: ขอบเขต',CY,.3],[66,37,'つぎは、{適用範囲|てきようはんい}〜！','สถานีต่อไป ขอบเขต~!',0,2.3,0,{b:-6}]]},
+{d:6.2,tr:4,draw(t){for(let i=0;i<8;i++)cloud(((h(i,1)*W+t*(3+i))%230)-20,12+i*9,1.6+h(i,2),G,.34);const X=lerp(-30,84,eo(pr(t,0,2.2)));for(let x=0;x<W;x++){const a=x<96?1:Math.max(0,1-(x-96)/26);const y=60+(x>96?Math.sin(x*.5)*3*(x-96)*.06:0);D(x,y,G,a);D(x,y+3,G,a*.8);if(x%5===0)R(x,y+1,1,2,G,a*.7)}
+ const [sx,sy]=t>2.2?shk(t,.9*Math.exp(-(t-2.2))):[0,0];train(X+sx,60+sy,.8,t<2.2?t:0);pico(X-20,38,t,'scared',{s:.7});for(let i=0;i<6;i++)I('q',118+(i%3)*26,20+Math.floor(i/3)*24+Math.sin(t*2+i)*2,[OR,RE,WH][i%3],pr(t,1.2+i*.2,1.6+i*.2),1.6)},
+ L:[[70,70,'{範囲|はんい}を{決|き}めないと、{迷子|まいご}になる…','ถ้าไม่กำหนดขอบเขต จะหลงทาง...',RE,2.3]]},
+{d:10,base:1,tr:2}]);
+
+/* ---------- 17 four responses: see it, then zoom into each answer ---------- */
+{const base17=Sc[16].draw;
+mod(17,[
+{d:5.6,draw(t){stars(t,80,60);hills(66,14,3,.6);ground(71);const k=pr(t,0,5.6),x=lerp(178,132,k),y=lerp(6,28,k),r=lerp(3,10,k);for(let i=0;i<60;i++){const u=h(i,1);D(x+u*50+(h(i,Math.floor(t*14))-.5)*r*(1-u),y-u*24+(h(i,Math.floor(t*14)+3)-.5)*r*(1-u),i%2?OR:RE,1-u)}C(x,y,r,RE,1);C(x-r*.3,y-r*.2,r*.25,BK,.6);C(x+r*.35,y+r*.3,r*.2,BK,.6);
+ pico(56,71,t,'scared',{s:1.2,look:1});Ln(66,60,84,48,WH,1,4);Ln(66,60,84,48,CY,1,1.4);Ln(68,60,64,71,G,1);Ln(68,60,74,71,G,1);[cP,cD,cC,GO].forEach((c,i)=>{const z=bk(pr(t,2.6+i*.22,3+i*.22));if(z>0){const X=100+i*22;frame2(X-8,44+Math.sin(t*2+i)*1.2,17,22,c,cl(z));I(['x','shield','bot','check'][i==2?0:i]==='bot'?'x':['x','shield','person','check'][i],X,55+Math.sin(t*2+i)*1.2,c,1)}})},
+ L:[[54,46,'リスクが{来|く}る！ どうする？','ความเสี่ยงกำลังมา! ทำยังไงดี?',0,.6,0,{b:-6}]]},
+{d:17.6,tr:2,draw(t){const i=Math.min(3,Math.floor(t/4.4)),u=t-i*4.4,X=[24,72,121,168],e=eio(pr(u,0,.7)),x=i?lerp(X[i-1],X[i],e):24,z=1.8-(i?Math.sin(e*Math.PI)*.4:0);cam(cl(x,96/z,W-96/z),39,z);base17(t)},
+ L:[[43,12,'*{回避|かいひ}*：{危|あぶ}ないことを、やめる','หลีกเลี่ยง: เลิกทำเรื่องที่เสี่ยง',cP,.8,4.2],[96,12,'*{低減|ていげん}*：{備|そな}えて、{小|ちい}さくする','ลด: เตรียมป้องกันให้เบาลง',cD,5.2,8.6],[96,12,'*{移転|いてん}*：{保険|ほけん}{会社|がいしゃ}に{任|まか}せる','โอน: ให้บริษัทประกันช่วยรับ',cC,9.6,13],[149,12,'*{受容|じゅよう}*：{小|ちい}さいから、{受|う}け{入|い}れる','ยอมรับ: เล็กน้อย เลยรับไว้เอง',GO,14,17.4]]},
+{d:5,base:1,tr:5}])}
+
+/* ---------- 18 four phases: walk through the four rooms ---------- */
+{const base18=Sc[17].draw;
+mod(18,[
+{d:14.4,draw(t){const i=Math.min(3,Math.floor(t/3.6)),u=t-i*3.6,X=[25.5,72.5,119.5,166.5],e=eio(pr(u,0,.7)),x=i?lerp(X[i-1],X[i],e):X[0],z=1.3-(i?Math.sin(e*Math.PI)*.22:0);cam(cl(x,66,126),39.5,z);base18(i*2.5+Math.min(2.4,u*.69));},
+ L:[[43,71,'{手順書|てじゅんしょ}を{書|か}いて、*{定|さだ}める*','เขียนคู่มือ = "กำหนด"',cP,.7,3.5],[96,71,'{書|か}いてあるとおりに、*{見守|みまも}る*','เฝ้าดูตามที่เขียนไว้',cD,4.3,7.1],[96,71,'{外|そと}の{人|ひと}の{目|め}で、*{評価|ひょうか}する*','ประเมินด้วยสายตาคนนอก',cC,7.9,10.7],[149,71,'{古|ふる}いやり{方|かた}を、*{変|か}える*','เปลี่ยนวิธีเก่าให้ดีขึ้น',cA,11.5,14.3]]},
+{d:9,base:1,tr:5}])}
+
+/* ---------- 19 the mail that went to the wrong person ---------- */
+mod(19,[
+{d:7,draw(t){stars(t,40,40);hills(62,12,8,.4);ground(71);R(8,24,54,47,BK,1);B(8,24,54,47,G,1);Ln(4,24,35,10,G,1,2);Ln(35,10,66,24,G,1,2);desk(34,70,26,12);mon(48,58,20,14,CY,t);per(24,71,t,{...ST[0],s:1.2,m:t<2.6?'happy':'scared',arm:t<1?'type':t>2.8?'both':'fwd'});
+ const hs=(x,c,n)=>{R(x,46,26,25,BK,1);B(x,46,26,25,c,1);Ln(x-3,46,x+13,35,c,1,1.8);Ln(x+13,35,x+29,46,c,1,1.8);R(x+10,58,7,13,c,.5);I(n,x+13,51,c,1)};hs(98,cD,'check');hs(152,RE,'x');
+ const k=pr(t,.9,2.5);if(k>0){const u=eio(k),x=lerp(56,k<1?165:165,u),y=48-Math.sin(u*3.14)*34+u*6;for(let i=0;i<22;i++){const v=eio(cl(k-i*.016));D(lerp(56,165,v)-3+h(i,1)*5,48-Math.sin(v*3.14)*34+v*6+h(i,2)*5,GO,1-i/22)}if(k<1){I('mail',x,y,WH,1,1.4);I('file',x+9,y-5,GO,1)}}
+ if(t>2.5){burst(165,54,t-2.5,RE,40,24);nil(165,72,t,{s:lerp(.2,1.5,eo(pr(t,2.6,3.2))),look:-1});I('file',165,34-Math.abs(Math.sin(t*2))*2,GO,pr(t,3,3.4),2)}for(let i=0;i<8;i++)if(t<2.4)D(112,20+i*2,cD,.6)},
+ L:[[28,44,'{秘密|ひみつ}の{資料|しりょう}、{送信|そうしん}っと！','ส่งเอกสารลับไปละนะ!',0,.2,2.3,{b:-6}],[28,44,'しまった！ {宛先|あてさき}をまちがえた！','แย่แล้ว! ส่งผิดคน!',0,2.8,0,{b:-6}]]},
+{d:10,base:1,tr:2}]);
+
+/* ---------- 20 audit: the clinic; rules alone are not enough ---------- */
+mod(20,[
+{d:6,draw(t){room(70);winw(14,10,24,20,t,{day:1});frame2(150,8,28,36,WH);['E','F P','T O Z'].forEach((s,i)=>T(s,164,14+i*10,10-i*2.4,WH,.95));R(62,60,72,3,WH,.9);R(66,63,2,8,G,1);R(128,63,2,8,G,1);
+ pico(104,60,t,t>3.6?'happy':'idle',{s:1.6});owl(56,71,t,{s:1.75,look:.8});const hb=1+.25*Math.pow(Math.max(0,Math.sin(t*5)),6);o2.strokeStyle='#e8e6da';o2.lineWidth=U*1;o2.beginPath();o2.moveTo(X2(62),Y2(56));o2.quadraticCurveTo(X2(80),Y2(66),X2(94),Y2(51));o2.stroke();px(92.6,49.4,4,4,'#54d6e8');I('heart',128,36,RE,1,hb>1.1?3:2);
+ for(let i=0;i<60;i++){const z=((i-t*26)%30+30)%30,yy=z<1?-8:z<2?6:z<3?-3:0;D(66+i,14+yy*.7,cD,.4+.6*i/60)}},
+ L:[[52,42,'はい、{息|いき}をすって〜。','เอ้า หายใจเข้า~',0,.5,3.2,{b:-6}],[52,42,'{元気|げんき}かどうか、しっかり{調|しら}べます。','จะตรวจให้ละเอียดว่าแข็งแรงดีไหม',0,3.3,0,{b:-14}]]},
+{d:8.4,tr:1,draw(t){stars(t,40,30);ground(71);const fix=t>5.6;R(58,14,96,57,BK,1);B(58,14,96,57,G,1);Ln(52,14,106,2,G,1,2);Ln(106,2,160,14,G,1,2);for(let y=20;y<70;y+=6)for(let x=62;x<152;x+=7)D(x,y,G,.36);orb(106,38,5,t,t>4.2&&!fix?RE:GO);R(98,46,17,1,G,1);
+ R(66,40,20,31,BK,1);B(66,40,20,31,WH,1);const lk=bk(pr(t,.5,.9));if(lk>0){I('lock',76,54,CY,1,lk>.6?2:1);ringpulse(76,54,t-.8,CY,20,.8)}I('check',76,32,cD,bk(pr(t,1.1,1.5)),1.4);
+ winw(128,26,18,18,t,{open:1});if(!fix){for(let j=0;j<18;j++){D(127+Math.sin(t*3+j*.4)*2.4,26+j,CY,.9);D(147+Math.sin(t*3+j*.4)*2.4,26+j,CY,.9)}}else{R(128,26,18,18,CY,.35);R(137,26,1,18,WH,1);R(128,35,18,1,WH,1);shield(137,35,12*bk(pr(t,5.6,6)),CY,1,.1);ringpulse(137,35,t-5.7,CY,34,1)}
+ const k=eio(pr(t,2.4,3.6));if(!fix){const x=t<3.8?lerp(206,164,k):lerp(164,140,eio(pr(t,3.8,4.6))),y=t<3.8?71:lerp(71,44,eio(pr(t,3.8,4.4)));nil(x,y,t,{s:.95,look:-1})}else nil(lerp(150,214,eo(pr(t,5.6,6.8))),71-hop(t,5.6,6.3)*24,t,{s:.95,hurt:1});
+ pico(30,71,t,fix?'happy':t>3.8?'scared':'happy',{s:1.1,arm:fix?'both':0})},
+ L:[[76,22,'','',cD,99],[34,22,'ルールどおり、{鍵|かぎ}をかけた','ใส่กุญแจตามกฎแล้ว',cP,1.2,5.4],[172,22,'でも、{窓|まど}が{開|あ}いている！','แต่หน้าต่างยังเปิดอยู่!',RE,3.2,5.4],[34,22,'{本当|ほんとう}に{効|き}いているか、も{見|み}る','ต้องดูด้วยว่าได้ผลจริงไหม',cD,5.8]].filter(l=>l[2])},
+{d:9,base:1,tr:5}]);
+
+/* ---------- 21 schedule: four seasons ---------- */
+mod(21,[
+{d:9,draw(t){const n=Math.min(3,Math.floor(t/2.25)),u=t-n*2.25,cs=['255,160,200',cD,OR,WH];ground(71,n===3?WH:G,n===3?.9:1);hills(58,12,2+n,.5);if(n===1){C(160,14,9,GO,.95);rays(160,14,t,GO,12,34,12,.3)}if(n===3)moon(160,14,8,.8);if(n===0)cloud(150,14,1.4,WH,.4);if(n===2)haze(t,.5,OR);
+ tree(52,71,2.2,cs[n],t,n===3?.35:1.5);if(n===3)for(let i=0;i<20;i++)R(38+h(i,1)*28,30+h(i,2)*18,2,1,WH,1);fall(t,n===1?10:46,cs[n],n===3?8:12,n===3?4:9);
+ const k=eio(pr(u,0,.7)),o=eio(pr(u,1.8,2.25));owl(lerp(206,118,k)-o*0,71,t,{s:1.3,look:-.6});sheet(96,44,13,18,pr(u,.7,1.5),WH,1);pico(82,71,t,'happy',{s:1.1,arm:u<1.2?'wave':0});
+ for(let i=0;i<4;i++){const X=138+i*13;frame2(X-5,58,11,11,i===n?cs[i]:G);if(i<n||(i===n&&u>1.4))I('check',X,63,cD,1,1);else I(['heart','star','drop','gem'][i],X,63,cs[i],.6,1)}},
+ L:[[118,17,'{春|はる}','ฤดูใบไม้ผลิ','255,160,200',.1,2.1],[118,17,'{夏|なつ}','ฤดูร้อน',cD,2.35,4.4],[118,17,'{秋|あき}','ฤดูใบไม้ร่วง',OR,4.6,6.6],[118,17,'{冬|ふゆ}','ฤดูหนาว',WH,6.85,9],[122,49,'{約束|やくそく}の{日|ひ}に、{来|き}ました。','มาตามวันที่นัดไว้แล้ว',0,.6,4.4,{b:16}],[122,49,'{今日|きょう}も、{計画|けいかく}どおり！','วันนี้ก็ตรงตามแผน!',0,5.2,0,{b:14}]]},
+{d:8.4,base:1,tr:5}]);
+
+/* ---------- 22 before the battle ---------- */
+mod(22,[
+{d:6,draw(t){const [sx,sy]=shk(t,t>1?.7:0);cam(96,39,1,sx,sy);rain(t,RE,.25,40,40);const k=eo(pr(t,.2,2.4)),p=SHH.map(([x,y])=>[96+x*1.5,lerp(96,50,k)+y*1.15]);P(p,BK,1);P(p,RE,.16);path([[...p,p[0]]],1,RE,.8,1.6);const e=pr(t,2.2,2.6);P([[80,20],[93,26],[91,30],[82,28]],RE,e);P([[112,20],[99,26],[101,30],[110,28]],RE,e);
+ city(66,t,G,.75,8,10);ground(66);for(let i=0;i<22;i++){const x=((t*(9+h(i,1)*7)+i*17)%210)-10,row=i%3;bug(i%2?x:W-x,69+row*3.6,t+i,{s:.6+row*.12,big:i%7===0})}for(const x of [40,150]){R(x-1,50,2,14,G,1);const a=t*5;cone(x,49,a,.35,30,RE,.3);cone(x,49,a+Math.PI,.35,30,RE,.3);C(x,49,2,RE,1)}},
+ L:[[96,44,'{今度|こんど}こそ、いただく…！','คราวนี้แหละ ต้องเป็นของข้า...!',0,2.8,0,{b:0,n:1}]]},
+{d:5.6,tr:3,draw(t){rays(96,60,t,CY,20,120,16,.16);floor(71);[[30,0],[50,1],[142,2],[162,3]].forEach(([x,i])=>per(x,72,t,{...ST[i],i,s:1.15,arm:'both',m:'happy',hop:3}));owl(118,72,t,{s:1.25});pico(84,72,t,'brave',{s:1.9,cape:1,hat:'band',arm:t>2?'up':0});if(t>2){const k=bk(pr(t,2,2.4));shield(100,30,6*k,CY,1,.5);ringpulse(100,30,t-2.1,CY,60,1)}},
+ L:[[79,37,'{学|まな}んだことを、{全部|ぜんぶ}{使|つか}おう！','ใช้ทุกอย่างที่เรียนมากันเถอะ!',0,2.2,0,{b:-16}]]},
+{d:4,base:1,tr:4}]);
+
+/* ---------- 29 ending: watching the sunrise together ---------- */
+mod(29,[
+{d:8,draw(t){const k=eio(pr(t,0,7)),sy=lerp(66,40,k);layer('sun2',Math.floor(t*12),()=>{for(let y=0;y<60;y++)for(let x=0;x<W;x++){const d=Math.hypot(x-96,(y-sy)*1.2),v=cl(1-d/110)*(.35+.65*k);if(v>.05)D(x,y,d<40?GO:d<72?OR:cA,v*(.72+.2*Math.sin(d*.5-t*1.5)))}});C(96,sy,14,GO,1);
+ for(let x=0;x<W;x++){const y=56-6*(.55+.6*wav(x*1.25,2));for(let j=0;j<9;j++)D(x,y+j,BK,1);D(x,y,OR,.9);D(x,y+2,G,.4)}R(0,60,W,18,BK,1);R(14,62,164,2,WH,1);for(let x=16;x<176;x+=5)for(let y=66;y<78;y+=3)D(x+(y%2)*2,y,G,.6);
+ if(t<6.4)nil(lerp(136,184,pr(t,1,6.4)),55,t,{s:.42,look:t>3&&t<4.6?-1.4:1,a:1-pr(t,5.6,6.4)});
+ for(let i=0;i<4;i++){const x=((t*8+i*47)%230)-20,y=12+i*5,f=Math.sin(t*7+i)*1.6;Ln(x-3,y-f,x,y,WH,.9);Ln(x,y,x+3,y-f,WH,.9)}
+ [[44,0],[62,1],[134,2],[152,3]].forEach(([x,i])=>per(x,68,t,{...ST[i],i,s:1.1,back:1,sit:1}));A('owl',114,63+Math.sin(t*2)*.2,1,{flat:'#6f6684'});A('pico',88,63+Math.sin(t*2.4)*.25,1.15,{flat:'#d87a42'});A('pico',88,62.4+Math.sin(t*2.4)*.25,1.05,{flat:'#f28e52'})},
+ L:[[150,30,'また、{来|く}るからな…','แล้วข้าจะกลับมาใหม่...',0,2.6,5.2,{b:6,n:1}],[88,40,'ぼくらの{輪|わ}も、{止|と}まらないよ。','วงล้อของพวกเราก็ไม่หยุดเหมือนกัน',0,5.3,0,{b:-4}]]},
+{d:9,base:1,tr:1,add(t){const ok=QA.filter(x=>x&&x.ok).length;for(let i=0;i<3+(ok>=4?3:0);i++){const c=(t*.55+i*.37)%2.2,n=Math.floor(t*.55+i*.37),x=16+h(i,n)*160,y=10+h(i,n+5)*22;if(t>2&&(x<60||x>132)){if(c<.5)D(x,71-(71-y)*c*2,WH,1);else burst(x,y,(c-.5)*1.1,[cP,cD,cC,cA,GO,CY][(i+n)%6],46,17,i+n)}}}}]);
+/* ---------- 23-28 the six real questions: each has its own attack and its own finishing move ---------- */
+const BX=34;
+QUESTIONS.forEach((q,i)=>{const o=Sc[22+i];o.draw=t=>{const a=QA[i],r=a?t-a.t:-1,win=a&&a.ok&&r>=0,lose=a&&!a.ok&&r>=0,last=6-QA.filter((x,j)=>x&&x.ok&&j!==i).length===1;const HT=[1,1.05,1.05,1,1.3,1.25][i],hp=6-QA.filter((x,j)=>x&&x.ok&&(j!==i||r>HT)).length;
+ const X=BX,sh=win&&r>HT?Math.exp(-(r-HT)*3)*2.4:lose&&r>.5?Math.exp(-(r-.5)*3)*2:0;const [sx,sy]=shk(t,sh);g.save();g.translate(sx,sy);
+ rain(t+i*9,win&&r>HT?CY:RE,.24,34,win&&r>HT?16:30);R(68,0,130,108,BK,1);ground(98);R(68,98,130,12,BK,1);
+ for(let j=0;j<6;j++){const on=j<hp;R(8+j*9,9,7,3,on?RE:G,on?1:.25);if(j===hp&&win&&r>HT)burst(11+j*9,10,r-HT,RE,16,10,j)}
+ // NULL: drops in, breathes, winces or laughs
+ const inn=bk(pr(t,0,.7)),hit=win&&r>HT?Math.exp(-(r-HT)*1.6):0,gone=hp===0?pr(r,HT+.2,HT+1.7):0,ns=1.5*(lose?1+.16*Math.sin(Math.min(1,r)*1.57):1),ny=46+(1-inn)*-50-(lose?Math.abs(Math.sin(t*9))*1.6:0)-hit*5;for(let k=0;k<3;k++)O(X,28,19+k*3+Math.sin(t*2+k),RE,(.35-k*.1)*(1-gone));
+ nil(X+Math.sin(t*50)*2.4*hit,ny,t,{s:ns,hurt:hit>.12,a:1-gone,look:Math.sin(t*.8)*.7});if(lose){const y=ny-10.6*ns,m=(.5+Math.abs(Math.sin(t*9))*1.1)*ns;px(X-3*ns,y,6*ns,m,'#ff4d4d');px(X-2*ns,y,1*ns,.5*ns,'#0c0a10');px(X+1*ns,y,1*ns,.5*ns,'#0c0a10');[[-24,24],[23,30],[-22,42]].forEach(([dx,y0],j)=>{const u=(t*1.5+j/3)%1;T('HA',X+dx,y0-u*7,6+u*2,RE,Math.sin(u*3.14)*pr(r,.1,.5))})}
+ if(gone>0)for(let k=0;k<90;k++){const u=cl(gone*1.5-h(k,3)*.5);if(u>0)D(X+(h(k,1)-.5)*24+Math.sin(k)*u*26,20+h(k,2)*26-u*30,k%3?RE:WH,1-u)}
+ // attack: thrown from NULL, stopped by the dome
+ const calm0=!a||r<0;if(calm0||lose&&r<.9){const f=lose?1.6:1;for(let k=0;k<(i===0?5:7);k++){const u=((t*.36*f+k/7)%1),e=1-pr(u,.92,1),S=k%2?1:-1;let x=X,y=lerp(40,77,u);
+  if(i===0){x=X+Math.sin(k*2.4)*24*u;const w=u<.9;C(x,y,4,BK,w?1:0);C(x,y,3.6,CY,.3*e);O(x,y,4,CY,e);I('shield',x,y,CY,e*.9,.8);if(u>.86)I('x',x,y,RE,1,1)}
+  else if(i===1){x=4+k*10;y=lerp(k%2?20:34,80,u);bug(x+Math.sin(t*4+k)*2,y,t+k,{s:.62,a:e});D(x,y-6,RE,.6);D(x,y-9,RE,.3)}
+  else if(i===2){const an=k/7*TAU+t*1.4,z=Math.sin(Math.min(1,u*1.2)*3.14);x=X+Math.cos(an)*27*z;y+=Math.sin(an)*4;T('PDCA'[(k*3)%4],x,y,8,RE,e)}
+  else if(i===3){x=X+Math.sin(k*4.1+Math.floor(t*.36+k/7)*2.3)*27;y=lerp(-4,80,ei(u));const an=t*14+k;for(let q=0;q<4;q++)Ln(x,y,x+Math.cos(an+q*1.57)*3.4,y+Math.sin(an+q*1.57)*3.4,WH,e,1.4);for(let q=1;q<6;q++)D(x,y-q*2,RE,.8*u*(1-q/6))}
+  else if(i===4){x=X+S*(8+k*2.6);if(u>.55){const z=pr(u,.55,.7),pts=[[x,44]];for(let q=1;q<6;q++)pts.push([x+(h(q,k+Math.floor(t))-.5)*9,44+q*7]);path([pts],z,GO,(1-pr(u,.75,1))*(.6+.4*h(k,Math.floor(t*20))),1.5)}else C(x,42,1+u*3,GO,.8)}
+  else{x=X+Math.sin(k*2.4)*26*u+Math.sin(t*3+k)*2;I('mail',x,y,RE,e,1);for(let q=1;q<5;q++)D(x-S*q*1.6,y-3-q*1.7,GO,.8*(1-q/5))}
+  if(u>.92)ringpulse(x,79,(u-.92)*6,CY,8,.5)}}
+ // the dome over Pico
+ const dm=win?.45*(1-pr(r,.2,.8)):lose?(.25+.25*Math.sin(t*26))*(1-pr(r,.6,1.4)):.8;O(X,96,20,CY,dm,1.8,Math.PI*1.05,Math.PI*1.95);O(X,96,17.5,CY,dm*.45,1,Math.PI*1.08,Math.PI*1.92);if(lose&&r<1.6)for(let k=0;k<12;k++){const u=pr(r,.45,1.4);D(X+Math.cos(k*.27+3.3)*20+(h(k,1)-.5)*22*u,96+Math.sin(k*.27+3.3)*20+u*u*20,CY,(1-u)*(r>.45?1:0))}
+ // finishing moves
+ if(win){const flash=(x,y,c)=>{burst(x,y,r-HT,c,80,46);ringpulse(x,y,r-HT,WH,40,1);burst(x,y,r-HT-.08,WH,30,30,5)};
+  if(i===0){const c=pr(r,0,.55);if(r<.7)for(let k=0;k<40;k++){const an=h(k,2)*TAU,z=(1-c)*28*h(k,3);D(X+Math.cos(an)*z,76+Math.sin(an)*z,CY,1)}if(r>.55&&r<1.9){const w=5.4*Math.sin(pr(r,.55,1.9)*Math.PI),y=lerp(74,24,eo(pr(r,.55,1)));R(X-w,y,w*2,78-y,CY,1);R(X-w*.5,y,w,78-y,WH,1);for(let k=0;k<12;k++)D(X+(h(k,Math.floor(t*20))-.5)*w*4,y+h(k,4)*(78-y),WH,.9)}flash(X,30,CY)}
+  if(i===1){const k=pr(r,0,.7),z=1-.72*ei(pr(r,.75,1.05)),w=26*z,hh=22*z,al=1-pr(r,1.1,1.5);path([[[X-w,29-hh],[X+w,29-hh],[X+w,29+hh],[X-w,29+hh],[X-w,29-hh]]],k,CY,al,2.4);if(k>=1)R(X-w,29-hh,w*2,hh*2,CY,.16*al);if(k<1)Ln(X+4,82,lerp(X-26,X+26,Math.abs(Math.sin(r*7))),lerp(52,8,k),CY,.5);flash(X,30,CY)}
+  if(i===2){const g0=bk(pr(r,0,.45)),up=ei(pr(r,.5,1.05)),y=lerp(74,32,up),af=pr(r,1.05,2.1);if(af<1)wheel(X+af*44,y-Math.sin(af*3.14)*22+af*30,9*g0,r*13,1-af,-1,6.5);for(let k=0;k<10&&r>.5&&r<1.1;k++)R(X-9+k*2,y+14,1,6,[cP,cD,cC,cA][k%4],.8);flash(X,30,cA)}
+  if(i===3){const k=eio(pr(r,.1,1)),bk2=eio(pr(r,1.3,2.2)),x=bk2?lerp(X+8,58,bk2):lerp(-14,X+8,k),y=bk2?lerp(26,98,bk2):lerp(60,26,k)-Math.sin(k*3.14)*22;for(let q=1;q<12&&k<1;q++)D(x-q*2.4,y-6+q*.9,WH,1-q/12);owl(x,y,t,{s:1.05,look:.4});const z=r>1?lerp(3,2,pr(r,1,1.15)):0;if(z)I('check',X,30,cD,1-pr(r,2,2.6),Math.round(z));flash(X,30,cD)}
+  if(i===4)[cP,cD,cC,cA].forEach((c,k)=>{const s0=.45+k*.27,u=ei(pr(r,s0,s0+.22)),an=k/4*TAU+r*5,R1=15*eo(pr(r,0,.35)),bx=X+Math.cos(an)*R1,by=76+Math.sin(an)*9*eo(pr(r,0,.35));if(u<1){T('PDCA'[k],lerp(bx,X,u),lerp(by,32,u),11,c,1);if(u>0)for(let q=1;q<8;q++)D(lerp(bx,X,u-q*.03),lerp(by,32,u-q*.03),c,1-q/8)}burst(X,31,r-s0-.22,c,46,34,k*7);ringpulse(X,31,r-s0-.22,c,24+k*4,.7)});
+  if(i===5){const c=pr(r,.1,.8),im=r>.85&&r<2;[[8,88],[18,90],[X,86],[50,90],[60,88]].forEach(([x,y],k)=>{for(let q=0;q<9;q++){const u=(q/9+t*1.6)%1;if(c<1||im)D(lerp(x,X,u),lerp(y,66,u),[cP,cD,CY,cC,cA][k],1)}});C(X,66,7*eo(c)*(1-pr(r,1.9,2.2)),WH,.95);O(X,66,(9+Math.sin(t*20))*eo(c)*(1-pr(r,1.9,2.2)),CY,.9);if(im){const w=9*Math.sin(pr(r,.85,2)*Math.PI);R(X-w,14,w*2,52,CY,.9);R(X-w*.6,14,w*1.2,52,WH,1)}for(let k=0;k<4;k++){const u=pr(r,.9+k*.1,1.6+k*.1);if(u>0&&u<1)I('mail',X+(k-1.5)*12*(1-u),lerp(78,30,u),cD,1)}flash(X,30,WH);if(r>HT&&r<HT+.5)R(0,0,68,98,WH,.5*(1-(r-HT)*2))}
+  if(r>1.8){fall(t,0,GO);for(let k=0;k<26;k++){const u=(t*.32+h(k,1))%1;R(h(k,2)*66,u*96,h(k,3)>.5?2:1,1,[cP,cD,cC,cA,GO][k%5],pr(r,1.8,2.4)*(1-pr(u,.9,1)))}}}
+ g.restore();
+ const ch=win&&r>HT;[[8,0],[19,1],[50,2],[61,3]].forEach(([x,k])=>per(x,98,t,{...ST[k],i:k,s:.58,m:ch?'happy':lose?'sad':r>=0?'talk':'idle',arm:ch||win&&i===5?'both':lose?0:Math.sin(t*1.3+k*2)>.6?'up':0,hop:ch?2.4:0,flip:x>X}));
+ const pj=ch?Math.abs(Math.sin(t*5))*4*(1-pr(r,3.4,4)):0;pico(X+(calm0?Math.sin(t*1.3)*2:0),98-pj,t,win?'happy':lose?(r<1.2?'scared':'sad'):'brave',{s:1.05,arm:win?(r<HT?'up':'both'):0,hat:hp===0&&win?'band':0,cape:last&&i===5||hp===0?1:0});if(lose&&r>1.2)I('drop',X+11,80+((t*6)%5),CY,.9,.7)}});
+
+/* ===== every Japanese word can be pointed at: Thai appears just above it ===== */
+const DIC={"は":"(ชี้หัวเรื่อง) ส่วน~นั้น|わ","が":"(ชี้ประธาน) ~เป็นผู้ทำ / เป็นสิ่งที่","を":"(ชี้กรรม) ซึ่ง~|お","に":"ที่ / ให้ / ใน (ชี้เป้าหมายหรือเวลา)","で":"ที่ / ด้วย / โดย","と":"และ / กับ / ว่า","も":"~ก็ / ~ด้วย","の":"ของ / (ทำให้เป็นคำนาม)","へ":"ไปยัง~|え","への":"ต่อ~ / ไปยัง~|えの","や":"และ~ เป็นต้น","か":"หรือไม่ / ~ไหม","から":"จาก~ / เพราะ~","からな":"...นะ จำไว้ (ย้ำเตือน)","まで":"จนถึง~","より":"กว่า~","には":"ที่~นั้น / สำหรับ~|にわ","では":"ใน~นั้น / ถ้าเป็น~|でわ","のは":"สิ่งที่~ / การที่~ นั้น|のわ","でも":"แต่ / แม้แต่~ก็","って":"ที่เรียกว่า~น่ะ (ภาษาพูด)","だ":"เป็น / คือ","だよ":"คือ~นะ||だ","です":"เป็น / คือ (สุภาพ)","だった":"เป็น (อดีต)||だ","ではない":"ไม่ใช่|でわない|だ","ではなく":"ไม่ใช่~ แต่...|でわなく","だから":"เพราะฉะนั้น","なので":"เพราะเป็น~ จึง","ので":"เพราะ~ จึง","なぜ":"ทำไม","しかし":"อย่างไรก็ตาม / แต่","そして":"และแล้ว / จากนั้น","また":"อีกครั้ง","まず":"ก่อนอื่น","まだ":"ยัง (ไม่...)","もし":"ถ้าหาก","もっと":"มากกว่านี้ / อีก","ずっと":"ตลอดไป / เรื่อยๆ","どんどん":"เรื่อยๆ ไม่หยุด / มากขึ้นๆ","よく":"ให้ดี / บ่อยๆ||よい","すぐ":"ทันที","すぐに":"ทันที","ちゃんと":"อย่างถูกต้องเรียบร้อย","しっかり":"อย่างละเอียด / อย่างจริงจัง","たぶん":"คงจะ / อาจจะ","たとえば":"ยกตัวอย่างเช่น","だけ":"เท่านั้น / แค่","だけでは":"แค่~เท่านั้น (ยังไม่พอ)|だけでわ","だけでなく":"ไม่ใช่แค่~ แต่ยัง...","しかない":"ไม่มีทางอื่นนอกจาก~","など":"เป็นต้น / ฯลฯ","かつ":"และในขณะเดียวกัน","および":"และ (ภาษาทางการ)","及び":"และ (ภาษาทางการ)","よって":"ดังนั้น","による":"โดย~ / ตาม~||よる","によって":"โดย~ / ตาม~||よる","として":"ในฐานะ~ / เป็น~","とする":"ถือเป็น~ / กำหนดให้เป็น~","という":"ที่ว่า~ / ที่เรียกว่า~","における":"ใน~ (ภาษาทางการ)","において":"ใน~ / ที่~ (ภาษาทางการ)","に関する":"เกี่ยวกับ~","に対する":"ต่อ~","に対しては":"สำหรับ~นั้น","に従って":"ตาม~ / ปฏิบัติตาม~||従う(したがう)","に基づいて":"โดยอิงตาม~||基づく(もとづく)","に基づいた":"ที่อิงตาม~||基づく(もとづく)","にとって":"สำหรับ~","にあたる":"ตรงกับ~ / เทียบเท่ากับ~","にあたります":"ตรงกับ~ (สุภาพ)||あたる","のうち":"ในบรรดา~","のような":"แบบ~ / ดังเช่น~","ような":"แบบ~ / ดังเช่น~","ために":"เพื่อ~","ための":"สำหรับ~ / เพื่อ~","たびに":"ทุกครั้งที่~","どおり":"ตามที่~","どおりに":"ตามที่~","かどうか":"~หรือไม่","こと":"เรื่อง / สิ่งที่~ / การ~","もの":"สิ่งที่~ / อันที่~","とき":"เวลาที่~ / ตอนที่~","この":"นี้","その":"นั้น","これ":"สิ่งนี้","これで":"ด้วยสิ่งนี้ / แค่นี้ก็","ここ":"ตรงนี้","どの":"~ไหน","どれか":"ข้อใด / อันไหน","だれ":"ใคร","だれか":"ใครบางคน","なに":"อะไร","何":"อะไร|なに","何も":"ไม่...อะไรเลย|なにも","どう":"อย่างไร","どうする":"จะทำยังไง","どうやって":"ด้วยวิธีไหน / ยังไง","いつでも":"เมื่อไหร่ก็ได้ / ทุกเมื่อ","そのとおりに":"ตามนั้นเป๊ะๆ","そのあとで":"หลังจากนั้น","その場で":"ตรงนั้นทันที","ある":"มี (สิ่งของ)","あり":"มี||ある","あった":"มี (อดีต)||ある","ない":"ไม่มี / ไม่","なく":"ไม่มี~ และ...||ない","なし":"ไม่มี","なしで":"โดยไม่มี~||なし","いる":"จำเป็นต้องมี (要る)","する":"ทำ","なる":"กลายเป็น","はじめまして":"ยินดีที่ได้รู้จัก","ありがとう":"ขอบคุณ","なるほど":"อ๋อ อย่างนี้นี่เอง","はい":"ค่ะ / ครับ / เอ้า","よし":"เอาล่ะ! / ดีล่ะ!","わあ":"ว้าว!","あっ":"อ๊ะ!","しまった":"แย่แล้ว! / พลาดแล้ว!","おしい":"เสียดาย เกือบแล้ว","もう一度":"อีกครั้ง|もういちど","ぼく":"ผม (ผู้ชายเรียกตัวเอง)","ぼくら":"พวกเรา","私":"ฉัน / ผม|わたし","自分":"ตัวเอง","自分たち":"พวกเราเอง","自身":"ตัว~เอง","自体":"ตัว~เอง","みんな":"ทุกคน","ひとり":"คนเดียว","人":"คน","3人":"3 คน|さんにん","ピコ":"พิโกะ (ชื่อตัวเอก)","ガーディアン":"ผู้พิทักษ์ (guardian)","ハッカー":"แฮกเกอร์ (hacker)","敵":"ศัตรู","お客さま":"ลูกค้า (สุภาพ)","顧客":"ลูกค้า","社員":"พนักงานบริษัท","第三者":"บุคคลที่สาม / คนนอกที่เป็นกลาง","管理者":"ผู้ดูแลระบบ","迷子":"เด็กหลงทาง / หลงทาง","ISMS":"ระบบบริหารความมั่นคงปลอดภัยสารสนเทศ|アイエスエムエス|Information Security Management System","PDCA":"วงจร วางแผน→ทำ→ตรวจ→ปรับปรุง|ピーディーシーエー|Plan・Do・Check・Act","PDCAサイクル":"วงจร PDCA (วางแผน→ทำ→ตรวจ→ปรับปรุง)|ピーディーシーエーサイクル","サイクル":"วงจร / รอบ (cycle)","AI":"ปัญญาประดิษฐ์|エーアイ","IT":"เทคโนโลยีสารสนเทศ|アイティー","ITサービス":"บริการด้าน IT|アイティーサービス","ITサービスマネジメント":"การบริหารจัดการบริการ IT|アイティーサービスマネジメント","NULL":"นัล (ชื่อแฮกเกอร์ตัวร้าย)|ヌル","BYOD":"ใช้อุปกรณ์ส่วนตัวทำงานโดยได้รับอนุญาต|ビーワイオーディー|Bring Your Own Device","BPR":"การปรับกระบวนการธุรกิจใหม่|ビーピーアール|Business Process Re-engineering","ITSMS":"ระบบบริหารจัดการบริการ IT|アイティーエスエムエス|IT Service Management System","CMMI":"แบบจำลองวัดความสมบูรณ์ของการพัฒนา|シーエムエムアイ|Capability Maturity Model Integration","JIS Q 27001":"มาตรฐานญี่ปุ่นว่าด้วยข้อกำหนดของ ISMS|ジスキューにまんななせんいち","Plan":"วางแผน|プラン","Do":"ลงมือทำ|ドゥー","Check":"ตรวจสอบ|チェック","Act":"แก้ไขปรับปรุง|アクト","OK":"ผ่าน / เรียบร้อย|オーケー","データ":"ข้อมูล (data)","情報":"ข้อมูล / สารสนเทศ","情報資産":"ทรัพย์สินสารสนเทศ (ข้อมูลที่มีค่า)","資産":"ทรัพย์สิน","情報セキュリティ":"ความมั่นคงปลอดภัยสารสนเทศ","情報セキュリティポリシー":"นโยบายความมั่นคงปลอดภัยสารสนเทศ","セキュリティ":"ความมั่นคงปลอดภัย (security)","マネジメントシステム":"ระบบบริหารจัดการ (management system)","マネジメント":"การบริหารจัดการ (management)","システム":"ระบบ (system)","リスク":"ความเสี่ยง (risk)","リスクマネジメント":"การบริหารความเสี่ยง (risk management)","リスクアセスメント":"การประเมินความเสี่ยง (ระบุ+วิเคราะห์+ประเมิน)","リスク対応":"การรับมือความเสี่ยง|リスクたいおう","マルウェア":"มัลแวร์ ซอฟต์แวร์อันตราย (malware)","ウイルス":"ไวรัส","ソフト":"ซอฟต์แวร์","パスワード":"รหัสผ่าน (password)","サーバ":"เซิร์ฟเวอร์ (server)","サーバ室":"ห้องเซิร์ฟเวอร์","サーバ室内":"ภายในห้องเซิร์ฟเวอร์","スマホ":"สมาร์ตโฟน / มือถือ","シャドー":"เงา (shadow)","シャドーIT":"ใช้อุปกรณ์/บริการ IT โดยบริษัทไม่อนุญาต|シャドーアイティー","メール":"อีเมล (mail)","だましメール":"อีเมลหลอกลวง","電子メール":"อีเมล / จดหมายอิเล็กทรอนิกส์","機密性":"ความลับ (คนไม่มีสิทธิ์ดูไม่ได้) = Confidentiality","完全性":"ความครบถ้วนถูกต้อง (ไม่ถูกแก้) = Integrity","可用性":"ความพร้อมใช้งานเสมอ = Availability","モデル":"แบบจำลอง (model)","フェーズ":"เฟส / ขั้นตอน (phase)","プロセス":"กระบวนการ (process)","プログラム":"โปรแกรม / แผนงาน (program)","ポリシー":"นโยบาย (policy)","サービス":"บริการ (service)","コスト":"ต้นทุน (cost)","コスパ":"ความคุ้มค่า (cost performance)","費用対効果":"ความคุ้มค่าเมื่อเทียบกับค่าใช้จ่าย","バランス":"ความสมดุล (balance)","バランスよく":"อย่างสมดุล||バランスがよい","コイン":"เหรียญ (coin)","ルール":"กฎ (rule)","レビュー":"การทบทวน (review)","ヒビ":"รอยร้าว","パワー":"พลัง (power)","バトル":"การต่อสู้ (battle)","シーン":"ฉาก (scene)","カレー":"แกงกะหรี่","街":"เมือง","会社":"บริษัท","自社":"บริษัทของเราเอง","企業":"องค์กรธุรกิจ / บริษัท","組織":"องค์กร","社外":"ภายนอกบริษัท","社外秘":"ความลับห้ามเปิดเผยนอกบริษัท","保険会社":"บริษัทประกัน|ほけんがいしゃ","工場":"โรงงาน","城":"ปราสาท","壁":"กำแพง","窓":"หน้าต่าง","裏口":"ประตูหลัง","部屋":"ห้อง","部署":"แผนก","営業部":"ฝ่ายขาย","人事部":"ฝ่ายบุคคล","会議室":"ห้องประชุม","食堂":"โรงอาหาร","受付":"แผนกต้อนรับ","駅":"สถานี","線":"เส้น","中":"ข้างใน","外":"ข้างนอก","目":"ตา / สายตา","右":"ขวา","左":"ซ้าย","前":"ข้างหน้า / ก่อน","上":"ข้างบน","鍵":"กุญแจ","影":"เงา","光":"แสง","輪":"วงล้อ / วง","宝物":"สมบัติล้ำค่า","お金":"เงิน","名前":"ชื่อ","住所":"ที่อยู่","名簿":"รายชื่อ / ทะเบียนรายชื่อ","設計図":"พิมพ์เขียว / แบบแปลน","記録":"บันทึก","資料":"เอกสาร","道具":"เครื่องมือ","電源":"แหล่งจ่ายไฟ","停電":"ไฟดับ","予備":"สำรอง","宛先":"ที่อยู่ผู้รับ / ปลายทาง","私物":"ของใช้ส่วนตัว","味":"รสชาติ","味見":"การชิมรส","息":"ลมหายใจ","命":"ชีวิต / สิ่งสำคัญที่สุด","物語":"เรื่องราว","深夜":"กลางดึก","2時":"2 นาฬิกา|にじ","47分":"47 นาที|よんじゅうななふん","時間":"เวลา","毎日":"ทุกวัน","日々":"ทุกวันๆ","毎回":"ทุกครั้ง","今日":"วันนี้","今度こそ":"คราวนี้แหละ (ต้องได้แน่)","日":"วัน","夜":"กลางคืน","春":"ฤดูใบไม้ผลิ","夏":"ฤดูร้อน","秋":"ฤดูใบไม้ร่วง","冬":"ฤดูหนาว","1つ":"1 อย่าง / 1 อัน|ひとつ","3つ":"3 อย่าง / 3 อัน|みっつ","4つ":"4 อย่าง / 4 อัน|よっつ","1回":"1 ครั้ง|いっかい","一回":"1 ครั้ง","1回目":"ครั้งที่ 1|いっかいめ","2回目":"ครั้งที่ 2|にかいめ","3回目":"ครั้งที่ 3|さんかいめ","1周する":"หมุนครบ 1 รอบ|いっしゅうする","1段":"1 ขั้น|いちだん","6問":"6 ข้อ|ろくもん","数十件":"หลายสิบรายการ","最初":"แรกสุด / ตอนแรก|さいしょ","最初から":"ตั้งแต่แรก / เริ่มใหม่|さいしょから","次":"ถัดไป / ต่อไป","つぎ":"ถัดไป / ต่อไป","前回":"ครั้งก่อน","順番":"ลำดับ|じゅんばん","順に":"ตามลำดับ","各":"แต่ละ~|かく","等":"เป็นต้น / ฯลฯ|など","全部":"ทั้งหมด","両方":"ทั้งสองอย่าง","管理":"การบริหารจัดการ / ดูแล","特定":"การระบุให้ชัดว่าคืออะไร","分析":"การวิเคราะห์","評価":"การประเมิน","計画":"แผน / การวางแผน","実行":"การลงมือทำ","点検":"การตรวจเช็ก|てんけん","処置":"การจัดการแก้ไข","是正処置":"การดำเนินการแก้ไขให้ถูกต้อง (= Act)|ぜせいしょち","是正":"การแก้ไขให้ถูกต้อง","確立":"การจัดตั้งให้มั่นคง (= Plan)","導入":"การนำเข้ามาใช้","運用":"การดำเนินงาน / ใช้งานจริง","監視":"การเฝ้าระวัง","維持":"การรักษาไว้","改善":"การปรับปรุงให้ดีขึ้น","監査":"การตรวจสอบ (audit)","内部監査":"การตรวจสอบภายใน (internal audit)|ないぶかんさ","監査基準":"เกณฑ์การตรวจสอบ","監査結果":"ผลการตรวจสอบ","適合性":"ความสอดคล้องกับข้อกำหนด","有効性":"ประสิทธิผล (ได้ผลจริงไหม)","有効":"ได้ผล / มีประสิทธิผล","要求事項":"ข้อกำหนดที่ต้องทำตาม","規格":"มาตรฐาน","規定":"ข้อบังคับ / ระเบียบ","方針":"นโยบาย / แนวทาง","基本方針":"นโยบายหลัก","対策":"มาตรการรับมือ","対策基準":"มาตรฐานของมาตรการ","実施手順":"ขั้นตอนการปฏิบัติ","運用手順":"ขั้นตอนการดำเนินงาน","手順":"ขั้นตอน","手順書":"คู่มือขั้นตอน","適用範囲":"ขอบเขตที่นำไปใช้|てきようはんい","範囲":"ขอบเขต","決定":"การตัดสินใจกำหนด|けってい","対応":"การรับมือ","回避":"การหลีกเลี่ยง (เลิกทำสิ่งที่เสี่ยง)","低減":"การลด (ทำให้ความเสี่ยงเบาลง)","移転":"การโอนย้าย (ให้คนอื่นช่วยรับ)","受容":"การยอมรับ (รับความเสี่ยงไว้เอง)","許可":"การอนุญาต","無許可":"ไม่ได้รับอนุญาต","目的":"จุดประสงค์","目標":"เป้าหมาย","方法":"วิธีการ","変更":"การเปลี่ยนแปลง","発見":"การค้นพบ","判明":"รู้แน่ชัดแล้ว / ปรากฏว่า","調査":"การสำรวจตรวจสอบ","調査報告":"รายงานผลการสำรวจ","受信":"การรับ (อีเมล)","送信":"การส่ง (อีเมล)","送信側":"ฝั่งการส่งออก","送信っと":"กดส่งล่ะนะ (พึมพำกับตัวเอง)||送信(そうしん)","誤送信":"การส่งผิดคน","検知":"การตรวจจับ","検査ずみ":"ตรวจแล้วเรียบร้อย||検査(けんさ)＋済み(ずみ)","作成":"การจัดทำ","教育":"การอบรม / การศึกษา","業務":"งาน / ธุรกิจของบริษัท","業務内容":"เนื้อหางาน","業務改善":"การปรับปรุงงาน","作業":"งานที่ลงมือทำ","仕事":"งาน","開発":"การพัฒนา","製品":"ผลิตภัณฑ์","品質":"คุณภาพ","成熟度":"ระดับความสมบูรณ์","満足度":"ระดับความพึงพอใจ","削減":"การลดลง (ตัดต้นทุน)","効果":"ผลลัพธ์ / ประสิทธิผล","結果":"ผลลัพธ์","健康診断":"การตรวจสุขภาพ","進化":"วิวัฒนาการ","完了":"เสร็จสมบูรณ์","回転":"การหมุน","気合い":"ใจสู้ / ความฮึด","しくみ":"ระบบ / กลไก","枠組み":"กรอบการทำงาน","限り":"ขีดจำกัด","守り":"การป้องกัน","作り":"การทำ||作る(つくる)","作り方":"วิธีทำ / สูตร","やり方":"วิธีทำ","見分け方":"วิธีแยกแยะ|みわけかた","そうじ":"การทำความสะอาด","一手":"หนึ่งก้าว / หนึ่งตาเดิน","合言葉":"รหัสลับ / คำขวัญประจำตัว","ちがい":"ความแตกต่าง","危険":"อันตราย","安全":"ปลอดภัย","安心":"ความอุ่นใจ / วางใจ","注意":"ระวัง / ข้อควรระวัง","禁止":"ห้าม","無理":"เป็นไปไม่ได้ / ไม่ไหว","大丈夫":"ไม่เป็นไร / ไม่มีปัญหา","秘密":"ความลับ","元気":"แข็งแรง / สบายดี","約束":"คำสัญญา / การนัดหมาย","開始":"เริ่มต้น","抜き打ち":"การสุ่มตรวจโดยไม่แจ้งล่วงหน้า","原則":"หลักการ","不定期":"ไม่เป็นรอบเวลาแน่นอน","本物":"ของจริง / ตัวจริง","答え":"คำตอบ","問題":"ปัญหา / คำถาม|もんだい","問題点":"จุดที่เป็นปัญหา","点":"จุด / ประเด็น","動詞":"คำกริยา","文":"ประโยค","試験":"การสอบ","ひっかけ":"ตัวหลอก / กับดัก","過去問":"ข้อสอบเก่า|かこもん","正解":"คำตอบที่ถูก|せいかい","間違い":"ข้อผิด / ความผิดพลาด","誤り":"ความผิดพลาด / ข้อที่ผิด","命中":"โดนเป้าเต็มๆ|めいちゅう","説明":"คำอธิบาย","記述":"ข้อความบรรยาย","内容":"เนื้อหา|ないよう","活動":"กิจกรรม / การดำเนินการ|かつどう","項目":"หัวข้อ / รายการ|こうもく","実施項目":"รายการที่ต้องดำเนินการ","実施":"การดำเนินการ","組合せ":"การจับคู่","例":"ตัวอย่าง","段階":"ขั้น / ระยะ|だんかい","特徴":"ลักษณะเด่น|とくちょう","動作":"การทำงานของเครื่อง","最も":"ที่สุด","適切な":"ที่เหมาะสม / ถูกต้อง||適切(てきせつ)","序章":"บทนำ|じょしょう","第1章":"บทที่ 1|だいいっしょう","第2章":"บทที่ 2|だいにしょう","第3章":"บทที่ 3|だいさんしょう","第4章":"บทที่ 4|だいよんしょう","第5章":"บทที่ 5|だいごしょう","最終章":"บทสุดท้าย|さいしゅうしょう","令和8年度":"ปีงบประมาณ เรวะ 8 (ค.ศ. 2026)|れいわはちねんど","令和7年度":"ปีงบประมาณ เรวะ 7 (ค.ศ. 2025)|れいわななねんど","令和6年度":"ปีงบประมาณ เรวะ 6 (ค.ศ. 2024)|れいわろくねんど","令和5年度":"ปีงบประมาณ เรวะ 5 (ค.ศ. 2023)|れいわごねんど","問100":"ข้อ 100|とい ひゃく","問93":"ข้อ 93|とい きゅうじゅうさん","問83":"ข้อ 83|とい はちじゅうさん","問59":"ข้อ 59|とい ごじゅうきゅう","問86":"ข้อ 86|とい はちじゅうろく","問79":"ข้อ 79|とい ななじゅうきゅう","ア":"ข้อ \"อะ\" = ตัวเลือกที่ 1","イ":"ข้อ \"อิ\" = ตัวเลือกที่ 2","ウ":"ข้อ \"อุ\" = ตัวเลือกที่ 3","エ":"ข้อ \"เอะ\" = ตัวเลือกที่ 4","日本語":"ภาษาญี่ปุ่น|にほんご","前へ":"ก่อนหน้า|まえへ","次へ":"ถัดไป / ไปยังถัดไป|つぎへ","小さな":"เล็กๆ","小さい":"เล็ก","小さくする":"ทำให้เล็กลง||小さい(ちいさい)","悪い":"ไม่ดี / ร้าย","新しい":"ใหม่","古い":"เก่า","高い":"สูง","辛い":"เผ็ด","危ない":"อันตราย","怪しい":"น่าสงสัย","同じ":"เหมือนกัน","強くなる":"แข็งแกร่งขึ้น||強い(つよい)","強くなれ":"จงแข็งแกร่งขึ้น! (คำสั่ง)||強い(つよい)","強くする":"ทำให้แข็งแรงขึ้น||強い(つよい)","大切な":"ที่สำคัญ||大切(たいせつ)","大切に":"อย่างทะนุถนอม||大切(たいせつ)","本当に":"จริงๆ","実際に":"จริงๆ / ในทางปฏิบัติ","継続的":"อย่างต่อเนื่อง","継続的に":"อย่างต่อเนื่อง||継続(けいぞく)","計画的":"ตามแผน","定期的に":"เป็นรอบเวลาสม่ำเสมอ||定期(ていき)","客観的に":"อย่างเป็นกลาง||客観(きゃっかん)","具体的な":"ที่เป็นรูปธรรม||具体(ぐたい)","明確な":"ที่ชัดเจน||明確(めいかく)","便利だし":"สะดวกด้วย แล้วก็...||便利(べんり)","いいよね":"ไม่เป็นไรใช่ไหม / ดีใช่ไหม||いい","眠っていても":"ถึงจะหลับอยู่ก็ตาม||眠る(ねむる)","眠らない":"ไม่หลับ||眠る(ねむる)","はじまる":"เริ่มต้นขึ้น","守る":"ปกป้อง / ปฏิบัติตาม","守ります":"จะปกป้อง (สุภาพ)||守る(まもる)","守っている":"ปฏิบัติตามอยู่ / ปกป้องอยู่||守る(まもる)","守れば":"ถ้าป้องกัน~||守る(まもる)","守れない":"ปกป้องไม่ได้||守る(まもる)","守れた":"ปกป้องได้แล้ว||守る(まもる)","守れている":"ป้องกันได้อยู่||守る(まもる)","守れているかな":"ป้องกันได้อยู่หรือเปล่านะ||守る(まもる)","ぬすまれたら":"ถ้าถูกขโมย||盗む(ぬすむ)","盗まれたら":"ถ้าถูกขโมย||盗む(ぬすむ)","止まる":"หยุด","止まってしまう":"หยุดชะงักไปเลย||止まる(とまる)","止まらないよ":"ไม่หยุดหรอก||止まる(とまる)","預けますね":"ฝากไว้นะ||預ける(あずける)","見る":"ดู|みる","見ている":"กำลังมองอยู่||見る(みる)","見てね":"ดูนะ||見る(みる)","見よう":"มาดูกัน||見る(みる)","見えない":"มองไม่เห็น||見える(みえる)","見せない":"ไม่ให้เห็น||見せる(みせる)","見つける":"ค้นพบ / หาเจอ","見つけた":"เจอแล้ว / ที่ค้นพบ||見つける(みつける)","見守る":"เฝ้าดูแล","生み出す":"สร้างขึ้นมา","生まれる":"เกิดขึ้น","起こる":"เกิดขึ้น","かもしれない":"อาจจะ~ก็ได้","呼ぶ":"เรียก","開いている":"เปิดอยู่||開く(あく)","開かない":"ไม่เปิด||開く(ひらく)","入ってくる":"เข้ามา||入る(はいる)","入られる":"ถูกบุกเข้ามาได้||入る(はいる)","動かす":"ขับเคลื่อน / ทำให้ทำงาน","悩まないで":"อย่ากลุ้มใจเลย||悩む(なやむ)","洗い出し":"สำรวจออกมาให้ครบ และ...||洗い出す(あらいだす)","洗い出す":"สำรวจออกมาให้ครบ","管理する":"บริหารจัดการ","管理し続ける":"บริหารจัดการอย่างต่อเนื่อง||管理する＋続ける(つづける)","評価して":"ประเมิน แล้ว...||評価する(ひょうかする)","評価し":"ประเมิน และ...||評価する(ひょうかする)","評価する":"ประเมิน","探そう":"มาค้นหากัน||探す(さがす)","使う":"ใช้","使おう":"มาใช้กัน||使う(つかう)","使える":"ใช้ได้||使う(つかう)","使いすぎると":"ถ้าใช้มากเกินไป||使いすぎる(つかいすぎる)","傾く":"เอียง","考えて":"คิด แล้ว...||考える(かんがえる)","保つ":"รักษาไว้","書いて":"เขียน แล้ว...||書く(かく)","書いてあるとおりに":"ตามที่เขียนไว้||書く(かく)","書きかえさせない":"ไม่ให้เขียนแก้||書きかえる(かきかえる)","もらって":"ได้รับ แล้ว...||もらう","撮っちゃお":"ถ่ายเลยดีกว่า||撮る(とる)","似た":"ที่คล้ายกัน||似る(にる)","ちがう":"แตกต่าง","作る":"สร้าง / ทำ|つくる","作った":"สร้างแล้ว||作る(つくる)","作って":"สร้าง แล้ว...||作る(つくる)","安心した":"วางใจแล้ว||安心する(あんしんする)","進化した":"วิวัฒนาการแล้ว||進化する(しんかする)","出る":"ออก / ปรากฏ","出たら":"ถ้าออก (ในข้อสอบ)||出る(でる)","出てくる":"ปรากฏออกมา||出る(でる)","終わり":"จบ||終わる(おわる)","終わらない":"ไม่จบ||終わる(おわる)","改善する":"ปรับปรุงให้ดีขึ้น","改善し続ける":"ปรับปรุงต่อไปเรื่อยๆ||改善する＋続ける(つづける)","回せ":"หมุนเลย! (คำสั่ง)|まわせ|回す(まわす)","回し続けるんだ":"ต้องหมุนต่อไปเรื่อยๆ!||回す(まわす)＋続ける(つづける)","回り続ける":"หมุนต่อไปเรื่อยๆ||回る(まわる)＋続ける(つづける)","決める":"กำหนด / ตัดสินใจ","決めるよね":"เราจะกำหนดกันใช่ไหม||決める(きめる)","決め":"กำหนด และ...||決める(きめる)","決めてから":"หลังจากกำหนดแล้ว||決める(きめる)","決めないと":"ถ้าไม่กำหนด~||決める(きめる)","決められない":"กำหนดไม่ได้||決める(きめる)","決まらないと":"ถ้ายังไม่ถูกกำหนด~||決まる(きまる)","直す":"แก้ไข / ซ่อม","直し":"ซ่อม และ...||直す(なおす)","直そう":"มาซ่อมกันเถอะ||直す(なおす)","建てない":"ไม่สร้าง (อาคาร)||建てる(たてる)","建てて":"สร้าง แล้ว...||建てる(たてる)","選ぶ":"เลือก","選んだら":"พอเลือกแล้ว||選ぶ(えらぶ)","描く":"วาด","描こう":"มาวาดกัน||描く(かく)","足りない":"ไม่พอ||足りる(たりる)","知らない":"ไม่รู้จัก||知る(しる)","報告する":"รายงาน","報告します":"ขอรายงาน (สุภาพ)||報告する(ほうこくする)","気づかない":"ไม่ทันสังเกตเห็น||気づく(きづく)","隠さず":"โดยไม่ปิดบัง||隠す(かくす)","できた":"เกิดขึ้นแล้ว / ทำเสร็จแล้ว||できる","変える":"เปลี่ยน","変えよう":"มาเปลี่ยนกัน||変える(かえる)","変更する":"เปลี่ยนแปลง","変更して":"เปลี่ยน แล้ว...||変更する(へんこうする)","やる":"ทำ","やめる":"เลิกทำ","引く":"ลาก (เส้น)","行う":"ดำเนินการ / ทำ|おこなう","行い":"ดำเนินการ และ...||行う(おこなう)","行って":"ดำเนินการ แล้ว...||行う(おこなう)","落ちてくる":"ตกลงมา||落ちる(おちる)","運用し":"ใช้งานจริง และ...||運用する(うんようする)","運用している":"กำลังดำเนินงานอยู่||運用する(うんようする)","来る":"มา","来ました":"มาแล้ว (สุภาพ)||来る(くる)","備えて":"เตรียมพร้อม แล้ว...||備える(そなえる)","任せる":"มอบหมายให้ทำ","受け入れる":"ยอมรับไว้","わかれる":"แบ่งออกเป็น","くり返し":"ซ้ำๆ||くり返す(くりかえす)","定める":"กำหนด (เป็นกฎ)","定めた":"ที่กำหนดไว้||定める(さだめる)","定められた":"ที่ถูกกำหนดไว้||定める(さだめる)","定められている":"ที่ถูกกำหนดไว้อยู่||定める(さだめる)","従って":"ทำตาม แล้ว...||従う(したがう)","監視する":"เฝ้าระวัง","調査したら":"พอสำรวจดู~||調査する(ちょうさする)","まちがえた":"ทำผิด||まちがえる","間違えても":"ถึงจะตอบผิด||間違える(まちがえる)","役に立っている":"เป็นประโยชน์อยู่||役に立つ(やくにたつ)","すって":"สูดเข้า แล้ว...||吸う(すう)","調べます":"จะตรวจดู (สุภาพ)||調べる(しらべる)","調べ":"ตรวจดู และ...||調べる(しらべる)","かけた":"ล็อก (กุญแจ) แล้ว||かける","効いている":"ได้ผลอยู่||効く(きく)","生かす":"นำไปใช้ให้เกิดประโยชน์","考慮しない":"ไม่นำมาพิจารณา||考慮する(こうりょする)","正解すると":"เมื่อตอบถูก~||正解する(せいかいする)","削る":"ทำให้ลดลง / ตัดทอน","復習できるよ":"ทบทวนได้นะ||復習する(ふくしゅうする)","いただく":"ขอรับไปล่ะ (ถ่อมตัว)","学んだ":"ที่ได้เรียนรู้มา||学ぶ(まなぶ)","明けた":"(กลางคืน) สิ้นสุด / รุ่งเช้าแล้ว||明ける(あける)","高める":"ทำให้สูงขึ้น","進めます":"ดำเนินต่อไป (สุภาพ)||進める(すすめる)","採用している":"ที่นำมาใช้อยู่||採用する(さいようする)","実施する":"ดำเนินการ","実施される":"ถูกดำเนินการ||実施する(じっしする)","実施済み":"ที่ดำเนินการแล้ว||実施(じっし)","発見された":"ที่ถูกค้นพบ||発見する(はっけんする)","加え":"นอกจาก~ แล้วยัง...||加える(くわえる)","判定する":"ตัดสิน","判定します":"ตัดสิน (สุภาพ)||判定する(はんていする)","除いている":"ตัดออกไป||除く(のぞく)","規定した":"ที่กำหนดเป็นระเบียบ||規定する(きていする)","確立する":"จัดตั้งให้มั่นคง","監査します":"ตรวจสอบ (สุภาพ)||監査する(かんさする)","導入し":"นำมาใช้ และ...||導入する(どうにゅうする)","維持運用されており":"ถูกดูแลและใช้งานอยู่ และ...||維持(いじ)＋運用(うんよう)","付き":"ที่มี~ติดมาด้วย","検知し":"ตรวจจับ และ...||検知する(けんちする)","破棄する":"ทำลายทิ้ง","上げている":"ทำให้ได้ผล (効果を上げる)||上げる(あげる)","添付した":"ที่แนบไป||添付する(てんぷする)","発生する":"เกิดขึ้น","もどる":"กลับไป","教えた":"ที่เคยสอน|おしえた|教える(おしえる)","最初です":"เป็นอันดับแรก||最初(さいしょ)","成熟度評価":"การประเมินระดับความสมบูรณ์","作業内容":"เนื้อหางานที่ทำ","監視方法":"วิธีเฝ้าระวัง"};            // surface -> "thai|reading|base form"
+const DMAX=Math.max(...Object.keys(DIC).map(k=>k.length)),JPC=/[\u3041-\u3096\u30a1-\u30fa\u30fc\u3005\u4e00-\u9fff]/,LAT=/[A-Za-z]/;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),wc=new Map();
+/* th=1: Thai text, only its Japanese words are wrapped */
+function wz(html,th){const key=(th?'t':'j')+html;if(wc.has(key))return wc.get(key);const tp=document.createElement('template');tp.innerHTML=html;const A0=[];
+  (function walk(n,b){n.childNodes.forEach(c=>{if(c.nodeType===3)for(const ch of c.data)A0.push({s:ch,h:esc(ch),b,r:ch});else if(c.nodeName==='RUBY'){let s='',r='';c.childNodes.forEach(k=>k.nodeName==='RT'?r+=k.textContent:s+=k.textContent);A0.push({s,h:c.outerHTML,b,r,k:1})}else walk(c,b||c.nodeName==='B')})})(tp.content,false);
+  const put=l=>{let o='',b=false;for(const a of l){if(a.b!==b){o+=a.b?'<b>':'</b>';b=a.b}o+=a.h}return o+(b?'</b>':'')};
+  let o='',i=0,raw=[];const flush=()=>{o+=put(raw);raw=[]};
+  while(i<A0.length){let s='',best=0,bs='';for(let j=i;j<A0.length&&s.length<DMAX;j++){s+=A0[j].s;if(Object.hasOwn(DIC,s)&&(!th||JPC.test(s))&&!(LAT.test(s[0])&&i&&LAT.test(A0[i-1].s.slice(-1)))&&!(LAT.test(s.slice(-1))&&A0[j+1]&&LAT.test(A0[j+1].s[0]))){best=j+1-i;bs=s}}
+    if(!best){raw.push(A0[i++]);continue}flush();const l=A0.slice(i,i+best),rd=l.some(a=>a.k)?l.map(a=>a.r).join(''):'';o+=`<span class="w" data-w="${esc(bs)}" data-r="${rd}">${put(l)}</span>`;i+=best}
+  flush();wc.set(key,o);return o}
+
+const tip=$('#tip'),stg=$('#stage');let tw=null,pin=false,held=false;
+function showTip(w,x,y,p){pin=!!p;if(tw&&tw!==w)tw.classList.remove('hot');tw=w;w.classList.add('hot');const [th,rd,bs]=DIC[w.dataset.w].split('|'),r1=w.dataset.r||rd||'',ex=[r1&&r1!==w.dataset.w?r1:'',bs?'← '+bs:''].filter(Boolean).join('　');
+  held=!!(w.closest('.lb')&&labs.some(l=>l.d===w.closest('.lb')&&l.un<1e8));tip.innerHTML=`<b lang="th">${th}</b>${ex?`<i lang="ja">${ex}</i>`:''}${held?'<em lang="th">⏸ หยุดฉากไว้ให้อ่าน</em>':''}`;tip.hidden=false;tip.classList.remove('flat');
+  const s=stg.getBoundingClientRect(),v=anchor(w,x,y);if(v[1]-s.top-tip.offsetHeight-stg.clientWidth*.006<Math.max(0,-s.top)+2)tip.classList.add('flat'); // little room above: one line
+  const W0=tip.offsetWidth,H0=tip.offsetHeight,cx=(v[0]+v[2])/2-s.left,lo=Math.max(0,-s.left)+6,L=cl(cx-W0/2,lo,Math.max(lo,s.width-W0-6));let T=v[1]-s.top-H0-stg.clientWidth*.006;const under=T<Math.max(0,-s.top)+2;if(under)T=v[3]-s.top+stg.clientWidth*.008;tip.classList.toggle('under',under);
+  tip.style.left=L+'px';tip.style.top=T+'px';tip.style.setProperty('--ax',cl(cx-L,12,W0-12)+'px')}
+/* the box around the word, furigana included; a word broken over two lines uses the line under the pointer */
+function anchor(w,x,y){let rs=[...w.getClientRects()].filter(r=>r.width>1);if(!rs.length)rs=[w.getBoundingClientRect()];let r=rs[0];if(y!=null)for(const q of rs)if(y>=q.top-q.height*.7&&y<=q.bottom&&x>=q.left-2&&x<=q.right+2)r=q;let v=[r.left,r.top,r.right,r.bottom];
+  for(const q of rs)if(Math.abs(q.bottom-r.bottom)<r.height*.5)v=[Math.min(v[0],q.left),Math.min(v[1],q.top),Math.max(v[2],q.right),Math.max(v[3],q.bottom)];w.querySelectorAll('rt').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.bottom>v[1]-q.height&&q.top<v[1]+2)v[1]=Math.min(v[1],q.top)});return v}
+function hideTip(){if(tw)tw.classList.remove('hot');tw=null;pin=held=false;tip.hidden=true}
+
+/* ===== the dotted mouse ===== */
+const fx=$('#fx'),f2=fx.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const M={x:-99,y:-99,on:false,cx:-1,cy:-1,rx:0,ry:0,rr:1,v:0,btn:false},bits=[];let lx0=null,ly0=null,ptype='mouse';
+const GL={0:['###','#.#','#.#','#.#','###'],1:['.#.','##.','.#.','.#.','###']};
+const cell=e=>{const r=view().getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+function splat(x,y,v,r=4.6){for(let j=Math.max(0,Math.floor(y-r));j<=Math.min(H-1,y+r);j++)for(let i=Math.max(0,Math.floor(x-r));i<=Math.min(W-1,x+r);i++){const d=Math.hypot(i+.5-x,j+.5-y)/r;if(d<1){const z=v*Math.pow(1-d,1.35),n=j*W+i;if(z>mb[n])mb[n]=z}}}
+const bit=(x,y,vx,vy,c)=>{if(bits.length<90)bits.push({x,y,vx,vy,t:0,c,n:Math.random()<.5?0:1,l:.7+Math.random()*.5})};
+addEventListener('pointermove',e=>{ptype=e.pointerType;const mv=e.clientX!==lx0||e.clientY!==ly0;lx0=e.clientX;ly0=e.clientY;if(ptype==='touch'||!mv)return;const s=stg.getBoundingClientRect(),x=e.clientX-s.left,y=e.clientY-s.top,[cx,cy]=cell(e);
+  if(M.on&&!calm){const d=Math.hypot(cx-M.cx,cy-M.cy),n=Math.min(60,Math.ceil(d));for(let i=1;i<=n;i++)splat(lerp(M.cx,cx,i/n),lerp(M.cy,cy,i/n),cl(.5+d*.09),3+Math.min(2.6,d*.3));M.v+=d;while(M.v>5){M.v-=5;bit(x+(Math.random()-.5)*14,y+8,(x-M.x)*.6+(Math.random()-.5)*20,10+Math.random()*30,M.btn?'255,200,87':'84,214,232')}}
+  else{M.rx=x;M.ry=y}
+  M.x=x;M.y=y;M.cx=cx;M.cy=cy;M.on=true;const w=e.target.closest&&e.target.closest('.w');M.btn=!!(e.target.closest&&e.target.closest('button:not([aria-disabled=true])'));
+  if(w){if(!pin&&w!==tw)showTip(w,e.clientX,e.clientY)}else if(tw&&!pin)hideTip()});
+document.documentElement.addEventListener('pointerleave',()=>{M.on=false;if(!pin)hideTip()});
+addEventListener('pointerdown',e=>{ptype=e.pointerType;const [x,y]=cell(e),s=stg.getBoundingClientRect(),b=e.target.closest('button');rip.push({x,y,t:0,c:b?[1,.8,.35]:[.33,.86,.95]});if(!calm)for(let i=0;i<14;i++){const a=i/14*TAU;bit(e.clientX-s.left,e.clientY-s.top,Math.cos(a)*(60+Math.random()*70),Math.sin(a)*(60+Math.random()*70)-20,i%3?'84,214,232':'255,200,87')}});
+/* click a word = keep its meaning open. On a phone, a tap on the words of an answer translates; a tap on ア–エ answers */
+addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.w'),b=e.target.closest&&e.target.closest('button');if(w&&(!b||b.getAttribute('aria-disabled')==='true'||(ptype==='touch'&&b.classList.contains('ch')&&!w.closest('.k')))){if(b){e.stopPropagation();e.preventDefault()}if(pin&&w===tw)hideTip();else showTip(w,e.clientX,e.clientY,true)}else if(pin)hideTip()},true);
+function drawFx(dt,time){const k=fx.width/stg.clientWidth,u=Math.max(1.6,stg.clientWidth/640);f2.setTransform(k,0,0,k,0,0);f2.clearRect(0,0,stg.clientWidth,stg.clientHeight);const dot=(x,y,r,c,a)=>{f2.fillStyle=`rgba(${c},${a})`;f2.beginPath();f2.arc(x,y,r,0,TAU);f2.fill()};
+  for(let i=bits.length;i--;){const b=bits[i];b.t+=dt;if(b.t>b.l){bits.splice(i,1);continue}b.vy+=90*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=1-1.6*dt;const a=1-b.t/b.l;GL[b.n].forEach((r,j)=>{for(let q=0;q<3;q++)if(r[q]==='#')dot(b.x+(q-1)*u*1.15,b.y+(j-2)*u*1.15,u*.48,b.c,a)})}
+  if(!M.on)return;if(!calm)splat(M.cx,M.cy,.42+.1*Math.sin(time*3),4.2);
+  if(tw&&!pin||tw&&pin){const s=stg.getBoundingClientRect(),v=anchor(tw,lx0,ly0),p=u*2.2,x0=v[0]-s.left-p,y0=v[1]-s.top-p,x1=v[2]-s.left+p,y1=v[3]-s.top+p,g0=u*2.1;const n=o=>o;
+    const w=x1-x0,hh=y1-y0,P=2*(w+hh),N=Math.max(8,Math.round(P/g0/1.6));for(let i=0;i<N;i++){let d=(i/N+time*.05)%1*P,x,y;if(d<w){x=x0+d;y=y0}else if((d-=w)<hh){x=x1;y=y0+d}else if((d-=hh)<w){x=x1-d;y=y1}else{d-=w;x=x0;y=y1-d}const c=Math.min(Math.hypot(x-x0,y-y0),Math.hypot(x-x1,y-y0),Math.hypot(x-x0,y-y1),Math.hypot(x-x1,y-y1))<Math.min(w,hh)*.42;dot(x,y,c?u*.95:u*.5,'84,214,232',c?1:.5)}}
+  M.rx=lerp(M.rx,M.x,1-Math.pow(.0004,dt));M.ry=lerp(M.ry,M.y,1-Math.pow(.0004,dt));M.rr=lerp(M.rr,tw?0:M.btn?.72:1,1-Math.pow(.001,dt));const r=u*8.6*M.rr,c=M.btn?'255,200,87':'84,214,232';if(M.rr>.06&&!calm)for(let i=0;i<14;i++){const a=i/14*TAU+time*(M.btn?2.6:1.1),z=.5+.5*Math.sin(time*4+i*.9);dot(M.rx+Math.cos(a)*r,M.ry+Math.sin(a)*r,u*(i%7===0?1:.42+.2*z)*M.rr,c,i%7===0?1:.35+.4*z)}}
+/* the pointer itself: pixel dots, drawn once and handed to the browser, so it never lags */
+{const AR=['#..........','##.........','#o#........','#oo#.......','#ooo#......','#oooo#.....','#ooooo#....','#oooooo#...','#ooooooo#..','#oooo####..','#oo#oo#....','#o#.#oo#...','##..#oo#...','.....##....'],XH=['.....##.....','.....##.....','............','............','............','##...oo...##','##...oo...##','............','............','............','.....##.....','.....##.....'];
+ const mk1=(m,c,z)=>{const e=document.createElement('canvas');e.width=e.height=32*z;const x=e.getContext('2d');x.scale(z,z);const q=2;m.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='.')return;x.fillStyle='rgba(12,12,11,.9)';x.fillRect(i*q+.0,j*q+.0,q+1.4,q+1.4)}));m.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='.')return;x.fillStyle=v==='o'?'#10201f':c;x.beginPath();x.arc(i*q+1.6,j*q+1.6,v==='o'?.5:1.08,0,TAU);x.fill();if(v==='o'){x.fillStyle=c;x.globalAlpha=.75;x.beginPath();x.arc(i*q+1.6,j*q+1.6,.62,0,TAU);x.fill();x.globalAlpha=1}}));return e.toDataURL()};
+ const cs=(m,c,hx,hy,fb)=>`cursor:url(${mk1(m,c,1)}) ${hx} ${hy},${fb};cursor:image-set(url(${mk1(m,c,1)}) 1x,url(${mk1(m,c,2)}) 2x) ${hx} ${hy},${fb}`;
+ const st=document.createElement('style');st.textContent=`html,body,#stage{${cs(AR,'#54d6e8',1,1,'auto')}}button:not([aria-disabled=true]),button:not([aria-disabled=true]) *{${cs(AR,'#ffc857',1,1,'pointer')}}.w,.w *,button .w,button .w *{${cs(XH,'#7ff0ff',12,12,'help')}}`;document.head.append(st)}
+
+/* ===== slide control ===== */
+const CH=[['序章','บทนำ'],['第1章 ISMSってなに？','บท 1 ISMS คืออะไร'],['第2章 PDCAを回せ','บท 2 หมุนวงจร PDCA'],['第3章 作る順番','บท 3 ลำดับการสร้าง'],['第4章 PDCAの見分け方','บท 4 แยก P・D・C・A'],['第5章 内部監査','บท 5 การตรวจสอบภายใน'],['最終章 過去問バトル','บทสุดท้าย ศึกข้อสอบจริง']];
+const REV=[7,14,17,19,17,18]; // scene index that teaches each question
+const mk=s=>s.replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/\{(.+?)\|(.+?)\}/g,'<ruby>$1<rt>$2</rt></ruby>');
+let cur=-1,T0=0,frozen=null,ret=-1,labs=[];const seen=new Set();const now=()=>performance.now()/1000;
+const bt=(ja,th)=>`<span class="ja">${wz(ja)}</span> <span class="th">${th}</span>`;
+const dots=$('#dots');let lastCh=-1;Sc.forEach((s,i)=>{if(s.ch!==lastCh&&i)dots.append(document.createElement('i'));lastCh=s.ch;const b=document.createElement('button');b.setAttribute('aria-label','シーン '+(i+1));b.onclick=()=>go(i);dots.append(b)});
+const dotB=[...dots.querySelectorAll('button')];
+const ob=$('#ob'),o3=ob.getContext('2d');let shot=-1,spOn=0;const ce=100/W; // 1 cell in cqw
+const snap=()=>{ob.width=ov.width;ob.height=ov.height;o3.drawImage(ov,0,0);ob.style.cssText=''};
+function go(i,instant){if(i<0||i>=Sc.length)return;hideTip();if(cur>=0&&!instant){old.set(buf);snap();wave=0;wt=0;wx=i>cur?170:22;wy=60}buf.fill(0);
+  cur=i;shot=-1;T0=now();const s=Sc[i];seen.add(i);if(QA[s.quiz])QA[s.quiz].t=-9;dotB.forEach((b,j)=>{b.className=(j===i?'on ':'')+(seen.has(j)?'seen':'');b.toggleAttribute('aria-current',j===i)});
+  $('#chap').innerHTML=bt(CH[s.ch][0],CH[s.ch][1]);$('#prev').setAttribute('aria-disabled',i===0);$('#next').innerHTML=i===Sc.length-1?bt('最初から','เริ่มใหม่')+' ↻':bt('次へ','ถัดไป')+' →';
+  const sh=$('#shots');sh.innerHTML='';(s.shots||[]).forEach((q,j)=>{const b=document.createElement('button');b.setAttribute('aria-label','カット '+(j+1));b.innerHTML='<i></i>';b.onclick=()=>{hideTip();T0=now()-s.st[j]-.001};sh.append(b)});
+  const L=$('#labels');L.innerHTML='';labs=(s.L||[]).map(([x,y,ja,th,c,at,un,op={}])=>{const d=document.createElement('div'),bub=op.b!=null;d.className='lb'+(bub?' bb':'')+(op.n?' nb':'')+(op.ck?' ck':'');if(c)d.style.color=`rgb(${c})`;d.innerHTML=`<span class="ja">${wz(mk(ja))}</span><span class="th" lang="th">${wz(th,1)}</span>`;L.append(d);return{d,at,un:un||1e9,x,y,op,bub}});labs.forEach(place);
+  const cap=$('#cap'),qz=$('#quiz');cap.hidden=s.quiz!=null;qz.hidden=s.quiz==null;
+  if(s.quiz==null){cap.style.setProperty('--k',s.c?`rgb(${s.c})`:'');cap.innerHTML=`<div class="ja"><h2>${wz(mk(s.tj))}</h2><p>${wz(mk(s.bj))}</p></div><div class="th" lang="th"><h2>${wz(mk(s.tt),1)}</h2><p>${wz(mk(s.bt),1)}</p></div>`}else quiz(s.quiz);
+  const sc=$('#score');sc.hidden=!s.end||!QA.some(a=>a);if(s.end){const n=QA.filter(a=>a&&a.ok).length;sc.innerHTML=bt('正解','ตอบถูก')+` ${n} / ${QUESTIONS.length}`}
+  const b=$('#back');b.hidden=ret<0||ret===i;if(ret===i)ret=-1;else if(ret>=0)b.innerHTML=bt('問題にもどる','กลับไปที่คำถาม')+' →';
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}if(innerWidth<innerHeight)scrollTo(0,0)}
+/* a label sits centred on its point; a speech bubble sits above it with the tail on the point. Both stay inside the picture */
+function place(l){const u=$('#labels').clientWidth/W,w=l.d.offsetWidth/u,cx=cl(l.x+(l.bub?l.op.b:0),w/2+1.6,W-w/2-1.6);l.d.style.left=cx/W*100+'%';l.d.style.top=(l.y-(l.bub?2.4:0))/H*100+'%';if(l.bub)l.d.style.setProperty('--tx',cl(l.x-cx,-w/2+2.4,w/2-2.4)*ce+'cqw')}
+const placeAll=()=>{labs.forEach(place);hideTip()};
+function quiz(i){const q=QUESTIONS[i],a=QA[i],z=$('#quiz');const sub=(q.subitems||[]).map(x=>`<div class="sub"><span class="ja">${wz(x.ja)}</span><span class="th">${wz(x.th,1)}</span></div>`).join('');
+  z.innerHTML=`<div class="meta"><span class="jx">${wz(q.meta)}</span>　${bt(q.pointJa,q.pointTh)}</div><p class="stem ja">${wz(q.stemJa)}</p><p class="stem th">${wz(q.stemTh,1)}</p>${sub}<div class="chs${q.choices.every(c=>c.ja.replace(/<[^>]+>/g,'').length<44&&!c.ja.includes('<'))?' two':''}">`+q.choices.map(c=>`<button class="ch ${a?(c.key===q.answer?'ok':c.key===a.k?'ng':''):''}" data-k="${c.key}" ${a?'aria-disabled="true"':''}><span class="k">${wz(c.key)}</span><span><span class="ja">${wz(c.ja)}</span>${c.th&&c.th.replace(/[\s/／]/g,'')!==c.ja.replace(/[\s/／]/g,'')?`<span class="th">${wz(c.th,1)}</span>`:''}</span></button>`).join('')+'</div><p class="tap th" lang="th">แตะที่คำ = ดูคำแปล　แตะ '+wz('ア–エ',1)+' = ตอบ</p>'+
+  (a?`<div class="ex"><strong style="color:${a.ok?'#62e08c':'#ff8a80'}">${a.ok?bt('命中！ 正解！','โดนเต็มๆ ถูกต้อง!'):bt('おしい！ 正解は','เกือบแล้ว! คำตอบคือ')+' '+wz(q.answer)}</strong><p class="ja">${wz(q.explainJa)}</p><p class="th">${wz(q.explainTh,1)}</p><button class="rv" data-r="1">${bt('教えたシーンを見る','ดูฉากที่สอน')}</button>${a.ok?'':`<button class="rv" data-again="1">${bt('もう一度','ลองใหม่')}</button>`}</div>`:'');
+  if(!a)z.scrollTop=0}
+$('#quiz').addEventListener('click',e=>{const b=e.target.closest('button'),i=Sc[cur].quiz;if(!b||i==null)return;if(b.dataset.k){if(QA[i])return;QA[i]={k:b.dataset.k,ok:b.dataset.k===QUESTIONS[i].answer,t:tt()};quiz(i);$('#quiz .ex').scrollIntoView({behavior:'smooth',block:'nearest'})}else if(b.dataset.again){delete QA[i];quiz(i)}else if(b.dataset.r){ret=cur;QA[i].t=-9;go(REV[i])}});
+const tt=()=>frozen!=null?frozen:now()-T0;
+const next=()=>{if(cur===Sc.length-1){QA.length=0;seen.clear();go(0)}else go(cur+1)},prev=()=>go(cur-1),replay=()=>{T0=now();buf.fill(0);const a=QA[Sc[cur].quiz];if(a)a.t=0;shot=-1;hideTip();labs.forEach(l=>l.d.classList.remove('on'))};
+$('#next').onclick=next;$('#prev').onclick=prev;$('#replay').onclick=replay;$('#back').onclick=()=>go(ret);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});$('#fs').onclick=full;
+const lang=(on,off,cls,oc)=>{const b=document.body.classList;if(b.contains(cls))b.remove(cls);else{b.add(cls);b.remove(oc)}for(const [id,c] of [['#bja','noja'],['#bth','noth']]){const v=!b.contains(c);$(id).classList.toggle('on',v);$(id).setAttribute('aria-pressed',v)}$('#cap').classList.toggle('one',b.contains('noja')||b.contains('noth'));placeAll()};
+$('#bja').onclick=()=>lang(0,0,'noja','noth');$('#bth').onclick=()=>lang(0,0,'noth','noja');
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,onB=e.target.closest&&e.target.closest('button');if(k==='ArrowRight'||k==='PageDown')next();else if(k==='ArrowLeft'||k==='PageUp')prev();else if((k===' '||k==='Enter')&&!onB)next();else if(k==='r'||k==='R')replay();else if(k==='f'||k==='F')full();else if(k==='Escape')hideTip();else return;e.preventDefault()});
+let tx=0,ty=0;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx,v=e.changedTouches[0].clientY-ty;if(Math.abs(d)>60&&Math.abs(d)>2*Math.abs(v))d<0?next():prev()},{passive:true});
+let lt=now();
+/* the actors must change together with the dots, whatever kind of cut it is */
+function spr(){if(wave<0){if(spOn){ov.style.cssText='';ob.style.cssText='display:none';spOn=0}return}spOn=1;const k=cl(wave/wd),e=eio(k),at=`${wx*ce}cqw ${wy*ce}cqw`,q=x=>Math.max(0,x)*ce+'cqw';let a='',b='';
+  if(wt===0){const r=q(ei(cl(wave/.95))*60+wave*150-4),m=`radial-gradient(circle at ${at},#0000 ${r},#000 ${r})`;a=`clip-path:circle(${r} at ${at})`;b=`-webkit-mask-image:${m};mask-image:${m}`}
+  else if(wt===1){a='opacity:'+cl(k*1.4-.3);b='opacity:'+cl(1-k*1.5)}
+  else if(wt===2){const x=cl(e*214-3.5,0,W);a=`clip-path:inset(0 ${q(W-x)} 0 0)`;b=`clip-path:inset(0 0 0 ${q(x)})`}
+  else if(wt===3){a=k<.5?'opacity:0':`clip-path:circle(${q((k*2-1)**2*170)} at ${at})`;b=k<.5?`clip-path:circle(${q((1-k*2)**2*150)} at ${at})`:'opacity:0'}
+  else if(wt===4){const f=Math.floor(wave*22),n=h(7,f)>k*1.15,x=(h(f,3)-.5)*9*(1-k);a=`opacity:${n?0:1};transform:translateX(${x}cqw)`;b=`opacity:${n?1:0};transform:translateX(${-x}cqw)`}
+  else{a=`transform:translateX(${(1-e)*100}%)`;b=`transform:translateX(${-e*100}%)`}
+  ov.style.cssText=a;ob.style.cssText=b}
+function frame(dt){const s=Sc[cur],t=tt(),n=s.at?s.at(t):0;if(n!==shot){if(shot>=0&&frozen==null){old.set(buf);snap();buf.fill(0);wave=0;wt=s.shots[n].tr==null?1:s.shots[n].tr;if(calm)wt=1;wd=[1,.7,.85,1,.55,.8][wt];wx=96;wy=39}shot=n}
+  cam();full1();g.imageSmoothingEnabled=false;g.fillStyle='#000';g.fillRect(0,0,W,H);o2.setTransform(1,0,0,1,0,0);o2.clearRect(0,0,ov.width,ov.height);o2.save();if(!s.full){o2.beginPath();o2.rect(0,0,ov.width,77*U);o2.clip()}s.draw(t);o2.restore();cam();
+  for(const l of labs){const on=t>=l.at&&t<l.un;if(on!==l.on){l.on=on;l.d.classList.toggle('on',on);if(!on&&tw&&l.d.contains(tw))hideTip()}if(on&&l.op.f){[l.x,l.y]=l.op.f(t-l.at);place(l)}}
+  if(s.st)[...$('#shots').children].forEach((b,j)=>{const e=s.st[j+1]||s.len;b.firstChild.style.transform=`scaleX(${cl((t-s.st[j])/(e-s.st[j]))})`;b.classList.toggle('on',j===n)});$('#next').classList.toggle('done',s.quiz==null?t>(s.len||12):!!QA[s.quiz]);
+  spr();present(now(),dt,!!s.full)}
+function loop(){const n=now(),dt=Math.min(.1,n-lt);lt=n;if(held&&tw&&!tw.isConnected)hideTip();if(held)T0+=dt;if(frozen==null)frame(dt);drawFx(dt,n);requestAnimationFrame(loop)}
+document.querySelectorAll('#tools .ja,#nav .ja,#bja').forEach(e=>e.innerHTML=wz(e.innerHTML));
+resize();const h0=parseInt(location.hash.slice(1))||1;go(cl(h0-1,0,Sc.length-1),true);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(placeAll);addEventListener('resize',placeAll);loop();
+/* how-to line: leaves as soon as the first word has been read */
+{const hn=$('#hint'),off=()=>{hn.classList.add('off');setTimeout(()=>hn.remove(),600);clearInterval(iv)},iv=setInterval(()=>{if(tw||cur>1)off()},150)}
+window.__lesson={go:i=>{wave=-1;go(i,true)},seek:t=>{frozen=t;if(t==null)return;wave=-1;buf.fill(0);shot=-1;frame(1)},n:Sc.length,QA,Sc,wz,DIC};
+
+</script>
+</body>
+</html>
